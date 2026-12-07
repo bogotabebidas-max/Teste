@@ -1,0 +1,7 @@
+# Enquanto não houver domínio, responde pelo IP na porta 80.
+# Com o domínio, troque ":80" por "bogotabebidas.com.br" e o Caddy
+# emite o certificado HTTPS sozinho.
+:80 {
+	root * /srv
+	file_server
+}

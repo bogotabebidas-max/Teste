@@ -1,0 +1,19 @@
+# Serviços que rodam no VPS (pasta /opt/bogota).
+# Por enquanto só o Caddy (servidor web) com uma página de teste.
+# Os módulos do sistema (banco, API, delivery, caixa) entram aqui depois.
+services:
+  web:
+    image: caddy:2
+    restart: unless-stopped
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - ./site:/srv:ro
+      - caddy_data:/data
+      - caddy_config:/config
+
+volumes:
+  caddy_data:
+  caddy_config:

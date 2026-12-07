@@ -1,0 +1,35 @@
+name: Deploy no VPS
+
+on:
+  push:
+    branches: [main, infra/setup-servidor]
+    paths: ["deploy/**", ".github/workflows/deploy.yml"]
+  workflow_dispatch:
+
+concurrency:
+  group: deploy-vps
+  cancel-in-progress: false
+
+env:
+  VPS_HOST: 189.12.111.58
+  VPS_USER: deploy
+  APP_DIR: /opt/bogota
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Configurar chave SSH
+        run: |
+          install -m 700 -d ~/.ssh
+          printf '%s\n' "${{ secrets.VPS_SSH_KEY }}" > ~/.ssh/id_ed25519
+          chmod 600 ~/.ssh/id_ed25519
+          ssh-keyscan -H "$VPS_HOST" >> ~/.ssh/known_hosts
+
+      - name: Enviar arquivos
+        run: tar czf - -C deploy . | ssh "$VPS_USER@$VPS_HOST" "tar xzf - -C $APP_DIR"
+
+      - name: Subir serviços
+        run: ssh "$VPS_USER@$VPS_HOST" "cd $APP_DIR && docker compose pull && docker compose up -d --remove-orphans && docker compose ps"
