@@ -28,11 +28,12 @@ if [ "$(id -u)" -ne 0 ]; then
 fi
 
 export DEBIAN_FRONTEND=noninteractive
+export NEEDRESTART_MODE=a
 
 log "1/7 Fuso horário e atualização do sistema"
 timedatectl set-timezone America/Sao_Paulo
 apt-get update -y
-apt-get upgrade -y
+apt-get -o Dpkg::Options::=--force-confdef -o Dpkg::Options::=--force-confold upgrade -y
 apt-get install -y ca-certificates curl gnupg ufw fail2ban unattended-upgrades git
 
 log "2/7 Atualizações de segurança automáticas"
