@@ -1,0 +1,16 @@
+{
+  "name": "bogota-api",
+  "version": "1.0.0",
+  "private": true,
+  "description": "API do sistema Bogotá Bebidas (loja, central de pedidos e produtos)",
+  "main": "src/server.js",
+  "scripts": {
+    "start": "node src/server.js"
+  },
+  "engines": {
+    "node": ">=22"
+  },
+  "dependencies": {
+    "pg": "^8.13.1"
+  }
+}

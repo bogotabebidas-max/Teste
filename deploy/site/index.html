@@ -9,7 +9,7 @@
 </head>
 <body>
 
-<div class="prototipo">Protótipo do novo sistema. Os pedidos feitos aqui não são reais.</div>
+<div class="prototipo">Versão de teste do novo sistema. Os pedidos feitos aqui não são entregues.</div>
 
 <header class="topo">
   <div class="topo-linha">
@@ -73,6 +73,7 @@
         <div><dt>Taxa de entrega</dt><dd id="t-entrega">a calcular</dd></div>
         <div class="total"><dt>Total</dt><dd id="t-total">R$ 0,00</dd></div>
       </dl>
+      <p class="erro" id="checkout-erro" role="alert" hidden></p>
       <button class="btn-principal" type="submit">Enviar pedido</button>
     </form>
   </section>
@@ -85,7 +86,7 @@
     <div class="ok">✓</div>
     <h2>Pedido <span id="conf-numero"></span> recebido!</h2>
     <p>No sistema real, você acompanharia o pedido por aqui e pelo WhatsApp.</p>
-    <p class="nota">Protótipo: o pedido aparece no <a href="/painel/">painel da loja</a> deste mesmo navegador.</p>
+    <p class="nota">Versão de teste: o pedido já aparece na central da loja.</p>
     <button class="btn-principal" type="button" data-fechar>Continuar comprando</button>
   </section>
 </div>

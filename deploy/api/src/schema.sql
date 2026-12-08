@@ -1,0 +1,88 @@
+-- Esquema do banco (versão 1). Aplicado na inicialização da API.
+
+CREATE TABLE IF NOT EXISTS categorias (
+  id        SERIAL PRIMARY KEY,
+  nome      TEXT NOT NULL UNIQUE,
+  ordem     INT  NOT NULL DEFAULT 0,
+  ativa     BOOLEAN NOT NULL DEFAULT TRUE
+);
+
+CREATE TABLE IF NOT EXISTS produtos (
+  id             SERIAL PRIMARY KEY,
+  codigo_origem  TEXT UNIQUE,              -- id no Delivery VIP / Sphera
+  nome           TEXT NOT NULL,
+  descricao      TEXT NOT NULL DEFAULT '',
+  categoria_id   INT REFERENCES categorias(id),
+  preco          NUMERIC(10,2) NOT NULL CHECK (preco >= 0),
+  gelada         BOOLEAN NOT NULL DEFAULT FALSE,
+  imagem         TEXT NOT NULL DEFAULT '',
+  ativo          BOOLEAN NOT NULL DEFAULT TRUE,
+  -- Dados fiscais (preenchidos após a auditoria do cadastro do Sphera)
+  ean            TEXT,
+  ncm            TEXT,
+  cest           TEXT,
+  cfop           TEXT,
+  csosn          TEXT,
+  origem         TEXT,
+  atualizado_em  TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+
+CREATE TABLE IF NOT EXISTS pedidos (
+  id            SERIAL PRIMARY KEY,
+  numero        INT NOT NULL UNIQUE,
+  token         TEXT NOT NULL,             -- para o cliente acompanhar o pedido
+  canal         TEXT NOT NULL DEFAULT 'delivery',
+  status        TEXT NOT NULL DEFAULT 'novo'
+                CHECK (status IN ('novo','preparo','saiu','entregue','cancelado')),
+  tipo          TEXT NOT NULL CHECK (tipo IN ('entrega','retirada')),
+  cliente_nome  TEXT NOT NULL,
+  cliente_fone  TEXT NOT NULL,
+  endereco      TEXT NOT NULL DEFAULT '',
+  bairro        TEXT NOT NULL DEFAULT '',
+  complemento   TEXT NOT NULL DEFAULT '',
+  pagamento     TEXT NOT NULL,
+  troco         TEXT NOT NULL DEFAULT '',
+  obs           TEXT NOT NULL DEFAULT '',
+  subtotal      NUMERIC(10,2) NOT NULL,
+  taxa_entrega  NUMERIC(10,2) NOT NULL DEFAULT 0,
+  total         NUMERIC(10,2) NOT NULL,
+  criado_em     TIMESTAMPTZ NOT NULL DEFAULT now(),
+  atualizado_em TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS pedidos_criado_em ON pedidos (criado_em DESC);
+CREATE INDEX IF NOT EXISTS pedidos_status ON pedidos (status);
+CREATE SEQUENCE IF NOT EXISTS pedidos_numero START 1001;
+
+CREATE TABLE IF NOT EXISTS pedido_itens (
+  id          SERIAL PRIMARY KEY,
+  pedido_id   INT NOT NULL REFERENCES pedidos(id) ON DELETE CASCADE,
+  produto_id  INT REFERENCES produtos(id),
+  nome        TEXT NOT NULL,               -- cópia no momento da venda
+  descricao   TEXT NOT NULL DEFAULT '',
+  preco       NUMERIC(10,2) NOT NULL,
+  qtd         INT NOT NULL CHECK (qtd > 0)
+);
+
+CREATE TABLE IF NOT EXISTS pedido_historico (
+  id          SERIAL PRIMARY KEY,
+  pedido_id   INT NOT NULL REFERENCES pedidos(id) ON DELETE CASCADE,
+  status      TEXT NOT NULL,
+  usuario_id  INT,
+  em          TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+
+CREATE TABLE IF NOT EXISTS usuarios (
+  id          SERIAL PRIMARY KEY,
+  login       TEXT NOT NULL UNIQUE,
+  nome        TEXT NOT NULL,
+  senha_hash  TEXT NOT NULL,
+  papel       TEXT NOT NULL DEFAULT 'operador' CHECK (papel IN ('admin','operador')),
+  ativo       BOOLEAN NOT NULL DEFAULT TRUE,
+  criado_em   TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+
+CREATE TABLE IF NOT EXISTS sessoes (
+  token       TEXT PRIMARY KEY,
+  usuario_id  INT NOT NULL REFERENCES usuarios(id) ON DELETE CASCADE,
+  expira_em   TIMESTAMPTZ NOT NULL
+);

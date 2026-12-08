@@ -1,0 +1,312 @@
+"use strict";
+const http = require("node:http");
+const { pool, iniciar } = require("./db");
+const auth = require("./auth");
+
+const PORTA = Number(process.env.PORT || 3000);
+const STATUS = ["novo", "preparo", "saiu", "entregue", "cancelado"];
+const PAGAMENTOS = ["Pix", "Dinheiro", "Crédito", "Débito", "Banricompras"];
+
+// ---------------------------------------------------------------- utilitários
+
+class ErroHttp extends Error {
+  constructor(status, mensagem) { super(mensagem); this.status = status; }
+}
+
+function responder(res, status, corpo, cabecalhos = {}) {
+  const json = JSON.stringify(corpo);
+  res.writeHead(status, { "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store", ...cabecalhos });
+  res.end(json);
+}
+
+async function lerJson(req, limite = 64 * 1024) {
+  let tamanho = 0;
+  const partes = [];
+  for await (const parte of req) {
+    tamanho += parte.length;
+    if (tamanho > limite) throw new ErroHttp(413, "Requisição muito grande.");
+    partes.push(parte);
+  }
+  if (!partes.length) return {};
+  try { return JSON.parse(Buffer.concat(partes).toString("utf8")); }
+  catch { throw new ErroHttp(400, "JSON inválido."); }
+}
+
+function texto(v, max, obrigatorio, campo) {
+  const s = typeof v === "string" ? v.trim().replace(/\s+/g, " ") : "";
+  if (obrigatorio && !s) throw new ErroHttp(400, `Preencha o campo ${campo}.`);
+  if (s.length > max) throw new ErroHttp(400, `O campo ${campo} está muito longo.`);
+  return s;
+}
+
+function ipDe(req) {
+  return String(req.headers["x-forwarded-for"] || req.socket.remoteAddress || "").split(",")[0].trim();
+}
+
+// Limite simples de requisições por IP (em memória).
+function limitador(max, janelaMs) {
+  const mapa = new Map();
+  setInterval(() => { const agora = Date.now(); for (const [k, v] of mapa) if (v.fim < agora) mapa.delete(k); }, janelaMs).unref();
+  return (chave) => {
+    const agora = Date.now();
+    const atual = mapa.get(chave);
+    if (!atual || atual.fim < agora) { mapa.set(chave, { n: 1, fim: agora + janelaMs }); return; }
+    if (++atual.n > max) throw new ErroHttp(429, "Muitas tentativas. Aguarde alguns minutos.");
+  };
+}
+const limitePedidos = limitador(15, 10 * 60 * 1000);
+const limiteLogin = limitador(10, 15 * 60 * 1000);
+
+// ------------------------------------------------------------ tempo real (SSE)
+
+const ouvintes = new Set();
+function transmitir(evento, dados) {
+  const msg = `event: ${evento}\ndata: ${JSON.stringify(dados)}\n\n`;
+  for (const res of ouvintes) res.write(msg);
+}
+setInterval(() => { for (const res of ouvintes) res.write(": ping\n\n"); }, 25000).unref();
+
+// ------------------------------------------------------------------ consultas
+
+const SQL_PEDIDO = `
+  SELECT p.*, COALESCE(json_agg(json_build_object(
+           'produto_id', i.produto_id, 'nome', i.nome, 'descricao', i.descricao, 'preco', i.preco, 'qtd', i.qtd
+         ) ORDER BY i.id) FILTER (WHERE i.id IS NOT NULL), '[]') AS itens
+  FROM pedidos p LEFT JOIN pedido_itens i ON i.pedido_id = p.id`;
+
+function formatarPedido(p) {
+  const { token, ...resto } = p;
+  return resto;
+}
+
+async function buscarPedido(numero) {
+  const { rows } = await pool.query(`${SQL_PEDIDO} WHERE p.numero = $1 GROUP BY p.id`, [numero]);
+  return rows[0] || null;
+}
+
+// ---------------------------------------------------------------- autenticação
+
+async function usuarioDaSessao(req) {
+  const token = auth.lerCookies(req).sessao;
+  if (!token) return null;
+  const { rows } = await pool.query(
+    `SELECT u.id, u.login, u.nome, u.papel FROM sessoes s JOIN usuarios u ON u.id = s.usuario_id
+     WHERE s.token = $1 AND s.expira_em > now() AND u.ativo`, [token]);
+  return rows[0] || null;
+}
+
+async function exigirUsuario(req, papel) {
+  const u = await usuarioDaSessao(req);
+  if (!u) throw new ErroHttp(401, "Faça login para continuar.");
+  if (papel && u.papel !== papel) throw new ErroHttp(403, "Sem permissão para esta ação.");
+  return u;
+}
+
+// --------------------------------------------------------------------- rotas
+
+const rotas = [];
+function rota(metodo, padrao, fn) {
+  const chaves = [];
+  const re = new RegExp("^" + padrao.replace(/:(\w+)/g, (_, k) => { chaves.push(k); return "([^/]+)"; }) + "$");
+  rotas.push({ metodo, re, chaves, fn });
+}
+
+rota("GET", "/api/saude", async (req, res) => {
+  await pool.query("SELECT 1");
+  responder(res, 200, { ok: true });
+});
+
+// Catálogo público da loja
+rota("GET", "/api/catalogo", async (req, res) => {
+  const { rows: cats } = await pool.query("SELECT id, nome FROM categorias WHERE ativa ORDER BY ordem, nome");
+  const { rows: prods } = await pool.query(
+    `SELECT p.id, p.nome, p.descricao, c.nome AS categoria, p.preco, p.gelada, p.imagem
+     FROM produtos p JOIN categorias c ON c.id = p.categoria_id
+     WHERE p.ativo AND c.ativa ORDER BY c.ordem, p.nome`);
+  const usadas = new Set(prods.map((p) => p.categoria));
+  responder(res, 200, { categorias: cats.map((c) => c.nome).filter((n) => usadas.has(n)), produtos: prods });
+});
+
+// Novo pedido (cliente)
+rota("POST", "/api/pedidos", async (req, res) => {
+  limitePedidos(ipDe(req));
+  const b = await lerJson(req);
+  const tipo = b.tipo === "retirada" ? "retirada" : "entrega";
+  const nome = texto(b.nome, 80, true, "nome");
+  const fone = texto(b.telefone, 30, true, "WhatsApp");
+  const digitos = fone.replace(/\D/g, "");
+  if (digitos.length < 10 || digitos.length > 13) throw new ErroHttp(400, "Informe um WhatsApp válido, com DDD.");
+  const endereco = texto(b.endereco, 160, tipo === "entrega", "endereço");
+  const bairro = texto(b.bairro, 80, tipo === "entrega", "bairro");
+  const complemento = texto(b.complemento, 80, false, "complemento");
+  const pagamento = PAGAMENTOS.includes(b.pagamento) ? b.pagamento : null;
+  if (!pagamento) throw new ErroHttp(400, "Escolha a forma de pagamento.");
+  const troco = pagamento === "Dinheiro" ? texto(b.troco, 20, false, "troco") : "";
+  const obs = texto(b.obs, 300, false, "observações");
+
+  // Junta itens repetidos e valida quantidades
+  const qtds = new Map();
+  for (const it of Array.isArray(b.itens) ? b.itens : []) {
+    const id = Number(it.id), q = Number(it.qtd);
+    if (!Number.isInteger(id) || !Number.isInteger(q) || q < 1 || q > 99) throw new ErroHttp(400, "Item inválido na sacola.");
+    qtds.set(id, (qtds.get(id) || 0) + q);
+  }
+  if (!qtds.size) throw new ErroHttp(400, "A sacola está vazia.");
+  if (qtds.size > 60) throw new ErroHttp(400, "Itens demais no pedido.");
+
+  // Preços sempre do banco, nunca do navegador
+  const { rows: prods } = await pool.query(
+    `SELECT p.id, p.nome, p.descricao, p.preco FROM produtos p JOIN categorias c ON c.id = p.categoria_id
+     WHERE p.id = ANY($1) AND p.ativo AND c.ativa`, [[...qtds.keys()]]);
+  if (prods.length !== qtds.size) throw new ErroHttp(409, "Algum produto da sacola não está mais disponível. Atualize a página.");
+  const subtotal = Math.round(prods.reduce((s, p) => s + p.preco * qtds.get(p.id), 0) * 100) / 100;
+  const taxa = 0; // definida depois (fixa, por bairro ou por distância)
+
+  const cliente = await pool.connect();
+  let pedido;
+  try {
+    await cliente.query("BEGIN");
+    const { rows } = await cliente.query(
+      `INSERT INTO pedidos (numero, token, tipo, cliente_nome, cliente_fone, endereco, bairro, complemento,
+                            pagamento, troco, obs, subtotal, taxa_entrega, total)
+       VALUES (nextval('pedidos_numero'), $1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13) RETURNING id, numero, token`,
+      [auth.novoToken(), tipo, nome, fone, endereco, bairro, complemento, pagamento, troco, obs, subtotal, taxa, subtotal + taxa]);
+    pedido = rows[0];
+    for (const p of prods) {
+      await cliente.query(
+        "INSERT INTO pedido_itens (pedido_id, produto_id, nome, descricao, preco, qtd) VALUES ($1,$2,$3,$4,$5,$6)",
+        [pedido.id, p.id, p.nome, p.descricao, p.preco, qtds.get(p.id)]);
+    }
+    await cliente.query("INSERT INTO pedido_historico (pedido_id, status) VALUES ($1, 'novo')", [pedido.id]);
+    await cliente.query("COMMIT");
+  } catch (e) {
+    await cliente.query("ROLLBACK");
+    throw e;
+  } finally {
+    cliente.release();
+  }
+  transmitir("pedido", formatarPedido(await buscarPedido(pedido.numero)));
+  responder(res, 201, { numero: pedido.numero, token: pedido.token, total: subtotal + taxa });
+});
+
+// Acompanhamento do pedido pelo cliente
+rota("GET", "/api/pedidos/:numero", async (req, res, p, url) => {
+  const ped = await buscarPedido(Number(p.numero));
+  if (!ped || ped.token !== url.searchParams.get("token")) throw new ErroHttp(404, "Pedido não encontrado.");
+  responder(res, 200, { numero: ped.numero, status: ped.status, total: ped.total, criado_em: ped.criado_em, itens: ped.itens });
+});
+
+// Login / logout
+rota("POST", "/api/login", async (req, res) => {
+  limiteLogin(ipDe(req));
+  const b = await lerJson(req, 4096);
+  const { rows } = await pool.query("SELECT id, senha_hash FROM usuarios WHERE login = $1 AND ativo", [String(b.login || "").trim().toLowerCase()]);
+  const ok = rows[0] && (await auth.conferirSenha(String(b.senha || ""), rows[0].senha_hash));
+  if (!ok) throw new ErroHttp(401, "Usuário ou senha incorretos.");
+  const token = auth.novoToken();
+  await pool.query("DELETE FROM sessoes WHERE expira_em < now()");
+  await pool.query("INSERT INTO sessoes (token, usuario_id, expira_em) VALUES ($1, $2, now() + $3 * interval '1 millisecond')",
+    [token, rows[0].id, auth.DURACAO_SESSAO_MS]);
+  responder(res, 200, { ok: true }, { "Set-Cookie": auth.cookieSessao(token, auth.DURACAO_SESSAO_MS / 1000) });
+});
+
+rota("POST", "/api/logout", async (req, res) => {
+  const token = auth.lerCookies(req).sessao;
+  if (token) await pool.query("DELETE FROM sessoes WHERE token = $1", [token]);
+  responder(res, 200, { ok: true }, { "Set-Cookie": auth.cookieSessao("", 0) });
+});
+
+rota("GET", "/api/me", async (req, res) => {
+  responder(res, 200, await exigirUsuario(req));
+});
+
+// Central: pedidos de hoje + pedidos em aberto
+rota("GET", "/api/admin/pedidos", async (req, res) => {
+  await exigirUsuario(req);
+  const { rows } = await pool.query(
+    `${SQL_PEDIDO}
+     WHERE p.criado_em >= (date_trunc('day', now() AT TIME ZONE 'America/Sao_Paulo') AT TIME ZONE 'America/Sao_Paulo')
+        OR p.status IN ('novo','preparo','saiu')
+     GROUP BY p.id ORDER BY p.numero DESC`);
+  responder(res, 200, rows.map(formatarPedido));
+});
+
+rota("PATCH", "/api/admin/pedidos/:numero", async (req, res, p) => {
+  const u = await exigirUsuario(req);
+  const b = await lerJson(req, 4096);
+  if (!STATUS.includes(b.status)) throw new ErroHttp(400, "Status inválido.");
+  const { rows } = await pool.query(
+    "UPDATE pedidos SET status = $1, atualizado_em = now() WHERE numero = $2 RETURNING id", [b.status, Number(p.numero)]);
+  if (!rows[0]) throw new ErroHttp(404, "Pedido não encontrado.");
+  await pool.query("INSERT INTO pedido_historico (pedido_id, status, usuario_id) VALUES ($1, $2, $3)", [rows[0].id, b.status, u.id]);
+  const ped = formatarPedido(await buscarPedido(Number(p.numero)));
+  transmitir("pedido", ped);
+  responder(res, 200, ped);
+});
+
+// Central: eventos em tempo real
+rota("GET", "/api/admin/eventos", async (req, res) => {
+  await exigirUsuario(req);
+  res.writeHead(200, { "Content-Type": "text/event-stream", "Cache-Control": "no-store", Connection: "keep-alive", "X-Accel-Buffering": "no" });
+  res.write("retry: 3000\n\n");
+  ouvintes.add(res);
+  req.on("close", () => ouvintes.delete(res));
+});
+
+// Central: produtos
+rota("GET", "/api/admin/produtos", async (req, res) => {
+  await exigirUsuario(req);
+  const { rows } = await pool.query(
+    `SELECT p.id, p.codigo_origem, p.nome, p.descricao, c.nome AS categoria, p.preco, p.gelada, p.ativo,
+            p.ean, p.ncm, p.cest, p.cfop, p.csosn, p.origem
+     FROM produtos p LEFT JOIN categorias c ON c.id = p.categoria_id ORDER BY c.ordem, p.nome`);
+  responder(res, 200, rows);
+});
+
+rota("PATCH", "/api/admin/produtos/:id", async (req, res, p) => {
+  await exigirUsuario(req, "admin");
+  const b = await lerJson(req, 4096);
+  const campos = [], valores = [];
+  if (b.preco !== undefined) {
+    const v = Number(b.preco);
+    if (!Number.isFinite(v) || v < 0 || v > 99999) throw new ErroHttp(400, "Preço inválido.");
+    valores.push(Math.round(v * 100) / 100); campos.push(`preco = $${valores.length}`);
+  }
+  if (b.ativo !== undefined) { valores.push(Boolean(b.ativo)); campos.push(`ativo = $${valores.length}`); }
+  for (const f of ["ean", "ncm", "cest", "cfop", "csosn", "origem"]) {
+    if (b[f] !== undefined) { valores.push(texto(b[f] ?? "", 20, false, f) || null); campos.push(`${f} = $${valores.length}`); }
+  }
+  if (!campos.length) throw new ErroHttp(400, "Nada para alterar.");
+  valores.push(Number(p.id));
+  const { rowCount } = await pool.query(`UPDATE produtos SET ${campos.join(", ")}, atualizado_em = now() WHERE id = $${valores.length}`, valores);
+  if (!rowCount) throw new ErroHttp(404, "Produto não encontrado.");
+  responder(res, 200, { ok: true });
+});
+
+// ------------------------------------------------------------------ servidor
+
+const servidor = http.createServer(async (req, res) => {
+  const url = new URL(req.url, "http://local");
+  try {
+    for (const r of rotas) {
+      if (r.metodo !== req.method) continue;
+      const m = url.pathname.match(r.re);
+      if (!m) continue;
+      const params = Object.fromEntries(r.chaves.map((k, i) => [k, decodeURIComponent(m[i + 1])]));
+      return await r.fn(req, res, params, url);
+    }
+    throw new ErroHttp(404, "Rota não encontrada.");
+  } catch (e) {
+    if (!(e instanceof ErroHttp)) console.error(e);
+    if (res.headersSent) return res.end();
+    responder(res, e.status || 500, { erro: e instanceof ErroHttp ? e.message : "Erro interno. Tente de novo." });
+  }
+});
+
+iniciar()
+  .then(() => servidor.listen(PORTA, () => console.log(`API ouvindo na porta ${PORTA}`)))
+  .catch((e) => { console.error("Falha ao iniciar:", e); process.exit(1); });
+
+for (const sinal of ["SIGTERM", "SIGINT"]) {
+  process.on(sinal, () => { servidor.close(); pool.end().finally(() => process.exit(0)); });
+}

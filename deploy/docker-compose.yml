@@ -1,6 +1,6 @@
-# Serviços que rodam no VPS (pasta /opt/bogota).
-# Por enquanto só o Caddy (servidor web) com uma página de teste.
-# Os módulos do sistema (banco, API, delivery, caixa) entram aqui depois.
+# Serviços que rodam no VPS. O servidor sobe tudo com:
+#   docker compose -p bogota up -d
+# Senhas ficam fora do repositório, em /etc/bogota/app.env (só no servidor).
 services:
   web:
     image: caddy:2
@@ -13,7 +13,42 @@ services:
       - ./site:/srv:ro
       - caddy_data:/data
       - caddy_config:/config
+    depends_on:
+      - api
+
+  api:
+    build:
+      context: .
+      dockerfile: api/Dockerfile
+    pull_policy: build
+    restart: unless-stopped
+    env_file: ${BOGOTA_ENV:-/etc/bogota/app.env}
+    environment:
+      PGHOST: db
+      PGUSER: bogota
+      PGDATABASE: bogota
+      TZ: America/Sao_Paulo
+    depends_on:
+      db:
+        condition: service_healthy
+
+  db:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    env_file: ${BOGOTA_ENV:-/etc/bogota/app.env}
+    environment:
+      POSTGRES_USER: bogota
+      POSTGRES_DB: bogota
+      TZ: America/Sao_Paulo
+    volumes:
+      - db_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U bogota -d bogota"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
 
 volumes:
   caddy_data:
   caddy_config:
+  db_data:

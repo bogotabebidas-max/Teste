@@ -1,10 +1,8 @@
-// Protótipo da loja de delivery. Sem backend: o pedido fica no
-// localStorage do navegador e aparece no /painel/ do mesmo navegador.
+// Loja de delivery: catálogo e pedidos via API (/api).
 (function () {
   "use strict";
 
-  const CHAVE_SACOLA = "bogota_sacola";
-  const CHAVE_PEDIDOS = "bogota_pedidos";
+  const CHAVE_SACOLA = "bogota_sacola_v2";
   const CHAVE_IDADE = "bogota_maior18";
 
   const $ = (sel) => document.querySelector(sel);
@@ -128,29 +126,38 @@
   }
 
   // ---------- Checkout ----------
-  function enviarPedido(ev) {
+  async function enviarPedido(ev) {
     ev.preventDefault();
     const f = ev.target;
     const itens = itensSacola();
     if (!itens.length) return;
-    const pedidos = carregar(CHAVE_PEDIDOS, []);
-    const numero = String((pedidos.reduce((m, p) => Math.max(m, p.numero), 1000)) + 1);
-    const dados = Object.fromEntries(new FormData(f).entries());
-    pedidos.push({
-      numero: Number(numero),
-      criadoEm: new Date().toISOString(),
-      status: "novo",
-      canal: "delivery",
-      cliente: { nome: dados.nome, telefone: dados.telefone },
-      tipo: dados.tipo,
-      endereco: dados.tipo === "entrega" ? { rua: dados.endereco, bairro: dados.bairro, complemento: dados.complemento } : null,
-      pagamento: dados.pagamento,
-      troco: dados.troco || "",
-      obs: dados.obs || "",
-      itens: itens.map(({ produto: p, qtd: q }) => ({ id: p.id, nome: p.nome, descricao: p.descricao, preco: p.preco, qtd: q })),
-      total: subtotal(),
-    });
-    salvar(CHAVE_PEDIDOS, pedidos);
+    const botao = f.querySelector("[type=submit]");
+    const erro = $("#checkout-erro");
+    erro.hidden = true;
+    botao.disabled = true;
+    botao.textContent = "Enviando...";
+    let numero;
+    try {
+      const dados = Object.fromEntries(new FormData(f).entries());
+      const r = await fetch("/api/pedidos", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ ...dados, itens: itens.map(({ produto: p, qtd: q }) => ({ id: p.id, qtd: q })) }),
+      });
+      const corpo = await r.json().catch(() => ({}));
+      if (!r.ok) throw new Error(corpo.erro || "Não foi possível enviar o pedido.");
+      numero = corpo.numero;
+      const meus = carregar("bogota_meus_pedidos", []);
+      meus.push({ numero: corpo.numero, token: corpo.token });
+      salvar("bogota_meus_pedidos", meus.slice(-10));
+    } catch (e) {
+      erro.textContent = e.message === "Failed to fetch" ? "Sem conexão. Tente de novo." : e.message;
+      erro.hidden = false;
+      return;
+    } finally {
+      botao.disabled = false;
+      botao.textContent = "Enviar pedido";
+    }
     sacola = {};
     salvar(CHAVE_SACOLA, sacola);
     f.reset();
@@ -222,12 +229,12 @@
   // ---------- Início ----------
   mostrarStatus();
   setInterval(mostrarStatus, 60000);
-  fetch("/dados/produtos.json")
+  fetch("/api/catalogo")
     .then((r) => r.json())
     .then((dados) => {
       produtos = dados.produtos;
       categorias = dados.categorias;
-      porId = new Map(produtos.map((p) => [p.id, p]));
+      porId = new Map(produtos.map((p) => [String(p.id), p]));
       renderCategorias();
       atualizarFormulario();
       atualizarTudo();

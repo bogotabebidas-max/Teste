@@ -3,6 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
 <title>Central | Bogotá Bebidas</title>
 <link rel="stylesheet" href="/estilo.css">
 <style>
@@ -12,7 +13,10 @@
   .abas { display: flex; gap: 4px; }
   .abas button { background: none; border: 0; color: #bbb; padding: 8px 14px; border-radius: 8px; }
   .abas button.ativa { background: #2a2a2a; color: #fff; }
-  .central-topo a { color: #bbb; margin-left: auto; font-size: 14px; }
+  .usuario { margin-left: auto; display: flex; align-items: center; gap: 14px; font-size: 14px; color: #bbb; }
+  .usuario a, .usuario button { color: #bbb; background: none; border: 0; padding: 0; font-size: 14px; }
+  .conexao::before { content: "●"; margin-right: 6px; color: #e05a4a; }
+  .conexao.on::before { color: #3ccf7a; }
   .conteudo { max-width: 1200px; margin: 0 auto; padding: 20px; }
   .indicadores { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px; margin-bottom: 20px; }
   .indicador { background: #fff; border: 1px solid var(--borda); border-radius: var(--raio); padding: 14px 16px; }
@@ -22,6 +26,8 @@
   .coluna { background: #ecebe8; border-radius: var(--raio); padding: 10px; min-height: 200px; }
   .coluna h3 { margin: 4px 4px 10px; font-size: 14px; display: flex; justify-content: space-between; }
   .pedido { background: #fff; border: 1px solid var(--borda); border-radius: 12px; padding: 12px; margin-bottom: 10px; font-size: 14px; }
+  .pedido.novo-chegou { animation: piscar 1.2s ease-in-out 3; }
+  @keyframes piscar { 50% { background: #fff1d6; } }
   .pedido-topo { display: flex; justify-content: space-between; font-weight: 700; }
   .pedido small { color: var(--suave); }
   .pedido ul { padding-left: 18px; margin: 8px 0; }
@@ -29,60 +35,93 @@
   .pedido .acoes button { flex: 1; border: 0; border-radius: 8px; padding: 8px; font-size: 13px; font-weight: 600; background: var(--marca); color: #fff; }
   .pedido .acoes button.cancelar { flex: 0 0 auto; background: #f3e0dd; color: var(--erro); }
   .aviso { background: #fff7e8; border: 1px solid #f0d9a8; border-radius: 12px; padding: 12px 14px; font-size: 14px; margin-bottom: 16px; }
-  .ferramentas { display: flex; gap: 10px; margin-bottom: 12px; flex-wrap: wrap; }
+  .ferramentas { display: flex; gap: 10px; margin-bottom: 12px; flex-wrap: wrap; align-items: center; }
   .ferramentas input, .ferramentas select { border: 1px solid var(--borda); border-radius: 10px; padding: 9px 12px; background: #fff; }
-  .ferramentas input { flex: 1; min-width: 200px; }
-  table { width: 100%; border-collapse: collapse; background: #fff; border-radius: var(--raio); overflow: hidden; font-size: 14px; }
-  th, td { text-align: left; padding: 9px 12px; border-bottom: 1px solid var(--borda); }
-  th { background: #faf9f7; font-size: 12px; text-transform: uppercase; letter-spacing: .4px; color: var(--suave); }
-  td.num { text-align: right; font-variant-numeric: tabular-nums; }
-  td.pend { color: #b06d00; font-size: 12px; }
-  .tabela-wrap { overflow-x: auto; border: 1px solid var(--borda); border-radius: var(--raio); }
+  .ferramentas input[type=search] { flex: 1; min-width: 200px; }
+  table { width: 100%; border-collapse: collapse; background: #fff; font-size: 14px; }
+  th, td { text-align: left; padding: 8px 10px; border-bottom: 1px solid var(--borda); }
+  th { background: #faf9f7; font-size: 12px; text-transform: uppercase; letter-spacing: .4px; color: var(--suave); position: sticky; top: 0; }
+  td input { width: 100%; min-width: 70px; border: 1px solid transparent; border-radius: 6px; padding: 5px 6px; background: none; }
+  td input:hover { border-color: var(--borda); }
+  td input:focus { border-color: var(--marca); background: #fff; outline: 0; }
+  td input.salvo { background: #e6f5ec; }
+  td input.falhou { background: #fbeceb; }
+  td input.vazio-fiscal::placeholder { color: #c88a1a; }
+  td.num input { text-align: right; width: 90px; }
+  tr.inativo td { opacity: .5; }
+  .tabela-wrap { overflow: auto; max-height: 70vh; border: 1px solid var(--borda); border-radius: var(--raio); }
+  .login { max-width: 360px; margin: 12vh auto; background: #fff; border: 1px solid var(--borda); border-radius: 18px; padding: 28px; }
+  .login h1 { margin: 0 0 4px; font-size: 22px; }
+  .login form { display: flex; flex-direction: column; gap: 12px; margin-top: 18px; }
+  .login label { display: flex; flex-direction: column; gap: 4px; font-size: 14px; color: var(--suave); }
+  .login input { border: 1px solid var(--borda); border-radius: 10px; padding: 10px 12px; }
   @media (max-width: 900px) { .colunas { grid-template-columns: repeat(4, 260px); } }
 </style>
 </head>
 <body>
 
-<div class="prototipo">Protótipo. Os pedidos ficam salvos só neste navegador.</div>
-
-<header class="central-topo">
-  <strong>Central Bogotá</strong>
-  <nav class="abas">
-    <button type="button" class="ativa" data-aba="pedidos">Pedidos</button>
-    <button type="button" data-aba="produtos">Produtos</button>
-  </nav>
-  <a href="/" target="_blank">Abrir loja ↗</a>
-</header>
-
-<main class="conteudo">
-  <section id="aba-pedidos">
-    <div class="indicadores">
-      <div class="indicador"><span>Pedidos hoje</span><strong id="i-qtd">0</strong></div>
-      <div class="indicador"><span>Faturamento hoje</span><strong id="i-fat">R$ 0,00</strong></div>
-      <div class="indicador"><span>Ticket médio</span><strong id="i-ticket">R$ 0,00</strong></div>
-      <div class="indicador"><span>Em aberto</span><strong id="i-aberto">0</strong></div>
-    </div>
-    <div class="colunas" id="colunas"></div>
+<div id="tela-login" hidden>
+  <section class="login">
+    <h1>Central Bogotá</h1>
+    <p class="nota">Entre com seu usuário da loja.</p>
+    <form id="form-login">
+      <label>Usuário<input name="login" required autocomplete="username" autocapitalize="none"></label>
+      <label>Senha<input name="senha" type="password" required autocomplete="current-password"></label>
+      <p class="erro" id="login-erro" role="alert" hidden></p>
+      <button class="btn-principal" type="submit">Entrar</button>
+    </form>
   </section>
+</div>
 
-  <section id="aba-produtos" hidden>
-    <div class="aviso">
-      Os campos fiscais (NCM, CEST, CFOP, CSOSN) serão preenchidos com o cadastro do Sphera depois da auditoria.
-      Por enquanto, a lista mostra o catálogo atual do site.
+<div id="tela-central" hidden>
+  <header class="central-topo">
+    <strong>Central Bogotá</strong>
+    <nav class="abas">
+      <button type="button" class="ativa" data-aba="pedidos">Pedidos</button>
+      <button type="button" data-aba="produtos">Produtos</button>
+    </nav>
+    <div class="usuario">
+      <span class="conexao" id="conexao" title="Conexão em tempo real">ao vivo</span>
+      <span id="usuario-nome"></span>
+      <a href="/" target="_blank">Abrir loja ↗</a>
+      <button type="button" id="sair">Sair</button>
     </div>
-    <div class="ferramentas">
-      <input id="p-busca" type="search" placeholder="Buscar produto">
-      <select id="p-cat"><option value="">Todas as categorias</option></select>
-    </div>
-    <div class="tabela-wrap">
-      <table>
-        <thead><tr><th>Cód.</th><th>Produto</th><th>Categoria</th><th class="num">Preço</th><th>NCM</th><th>CEST</th><th>CFOP</th><th>CSOSN</th></tr></thead>
-        <tbody id="p-lista"></tbody>
-      </table>
-    </div>
-    <p class="nota" id="p-contagem"></p>
-  </section>
-</main>
+  </header>
+
+  <main class="conteudo">
+    <section id="aba-pedidos">
+      <div class="indicadores">
+        <div class="indicador"><span>Pedidos hoje</span><strong id="i-qtd">0</strong></div>
+        <div class="indicador"><span>Faturamento hoje</span><strong id="i-fat">R$ 0,00</strong></div>
+        <div class="indicador"><span>Ticket médio</span><strong id="i-ticket">R$ 0,00</strong></div>
+        <div class="indicador"><span>Em aberto</span><strong id="i-aberto">0</strong></div>
+      </div>
+      <div class="colunas" id="colunas"></div>
+    </section>
+
+    <section id="aba-produtos" hidden>
+      <div class="aviso" id="aviso-produtos">
+        Os campos fiscais (EAN, NCM, CEST, CFOP, CSOSN) vazios serão preenchidos com o cadastro do Sphera depois da auditoria.
+      </div>
+      <div class="ferramentas">
+        <input id="p-busca" type="search" placeholder="Buscar produto">
+        <select id="p-cat"><option value="">Todas as categorias</option></select>
+        <select id="p-filtro">
+          <option value="">Todos</option>
+          <option value="fiscal">Fiscal incompleto</option>
+          <option value="inativos">Fora da loja</option>
+        </select>
+      </div>
+      <div class="tabela-wrap">
+        <table>
+          <thead><tr><th>Na loja</th><th>Produto</th><th>Categoria</th><th class="num">Preço</th><th>EAN</th><th>NCM</th><th>CEST</th><th>CFOP</th><th>CSOSN</th></tr></thead>
+          <tbody id="p-lista"></tbody>
+        </table>
+      </div>
+      <p class="nota" id="p-contagem"></p>
+    </section>
+  </main>
+</div>
 
 <script src="/painel/painel.js"></script>
 </body>
