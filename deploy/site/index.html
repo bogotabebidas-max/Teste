@@ -175,10 +175,14 @@
       <label>WhatsApp<input name="telefone" required inputmode="tel" autocomplete="tel" placeholder="(55) 9 0000-0000"></label>
       <div id="campos-endereco">
         <label>Endereço<input name="endereco" required autocomplete="street-address" placeholder="Rua, número"></label>
-        <div class="duas">
-          <label>Bairro<input name="bairro" required></label>
-          <label>Complemento<input name="complemento" placeholder="Apto, bloco..."></label>
-        </div>
+        <label>Bairro
+          <select name="area" required>
+            <option value="">Carregando bairros...</option>
+          </select>
+        </label>
+        <label id="campo-outro-bairro" hidden>Qual o seu bairro?<input name="bairro" placeholder="Nome do bairro"></label>
+        <p class="nota-entrega" id="nota-entrega" hidden></p>
+        <label>Complemento<input name="complemento" placeholder="Apto, bloco, ponto de referência..."></label>
       </div>
       <h3>Pagamento na entrega</h3>
       <select name="pagamento" required>

@@ -67,6 +67,7 @@
     $("#usuario-nome").textContent = usuario.nome;
     $("#aba-btn-dashboard").hidden = usuario.papel !== "admin";
     $("#aba-btn-relatorios").hidden = usuario.papel !== "admin";
+    $("#aba-btn-entrega").hidden = usuario.papel !== "admin";
     $("#tela-login").hidden = true;
     $("#tela-central").hidden = false;
     const lista = await api("/admin/pedidos");
@@ -90,6 +91,9 @@
       <small>${hora(p.criado_em)} · ${esc(p.cliente_nome)} · <a href="https://wa.me/55${fone.replace(/^55/, "")}" target="_blank" rel="noopener">${esc(p.cliente_fone)}</a></small>
       <ul>${p.itens.map((i) => `<li>${i.qtd}× ${esc(i.nome)}${i.descricao ? ` <small>(${esc(i.descricao)})</small>` : ""}</li>`).join("")}</ul>
       <small>📍 ${end}</small><br>
+      ${p.tipo === "entrega" ? (p.taxa_a_combinar
+        ? `<small class="taxa-combinar">⚠️ Bairro fora da lista: combinar a taxa com o cliente</small><br>`
+        : `<small>🛵 Entrega ${brl(p.taxa_entrega)}</small><br>`) : ""}
       <small>💳 ${esc(p.pagamento)}${p.troco ? " · troco para " + esc(p.troco) : ""}</small>
       ${p.obs ? `<br><small>📝 ${esc(p.obs)}</small>` : ""}
       ${etapa.id !== "entregue" ? `<div class="acoes">
@@ -185,10 +189,11 @@
     const aba = ev.target.closest("[data-aba]");
     if (aba) {
       document.querySelectorAll("[data-aba]").forEach((x) => x.classList.toggle("ativa", x === aba));
-      for (const nome of ["pedidos", "dashboard", "relatorios", "eventos", "produtos", "egestor"]) $("#aba-" + nome).hidden = aba.dataset.aba !== nome;
+      for (const nome of ["pedidos", "dashboard", "relatorios", "entrega", "eventos", "produtos", "egestor"]) $("#aba-" + nome).hidden = aba.dataset.aba !== nome;
       if (aba.dataset.aba === "egestor") carregarEgestor();
       if (aba.dataset.aba === "dashboard") window.Dashboard.carregar();
       if (aba.dataset.aba === "relatorios") window.Relatorios.carregar();
+      if (aba.dataset.aba === "entrega") window.Entrega.carregar(usuario.papel === "admin");
       window.scrollTo(0, 0);
     }
   });

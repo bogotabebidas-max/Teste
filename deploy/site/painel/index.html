@@ -83,6 +83,7 @@
   .alerta.atencao { background: #fff3dc; color: #8a5a00; }
   .alerta.info { background: #e7f2fa; color: #1d6fa5; }
   td.vazio-celula { color: #c88a1a; }
+  .taxa-combinar { color: #8a5a00; font-weight: 600; }
   .contador { background: var(--vermelho); color: #fff; border-radius: 999px; font-size: 11px; padding: 1px 6px; margin-left: 4px; }
   .orcamentos { display: grid; grid-template-columns: repeat(auto-fill, minmax(340px, 1fr)); gap: 12px; }
   .orc { background: #fff; border: 1px solid var(--borda); border-radius: 14px; padding: 14px 16px; font-size: 14px; display: flex; flex-direction: column; gap: 6px; }
@@ -165,6 +166,24 @@
   .rel-tabela tr.cancelado td { color: #a5a29c; text-decoration: line-through; }
   .rel-tabela tfoot td { font-weight: 700; background: #faf9f7; position: sticky; bottom: 0; }
   .rel-mais { margin-top: 10px; border: 1px solid var(--borda); background: #fff; border-radius: 10px; padding: 9px 16px; }
+  .ent-config { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 14px; background: #fff; border: 1px solid var(--borda); border-radius: var(--raio); padding: 16px 18px; margin-bottom: 14px; }
+  .ent-config label { display: flex; flex-direction: column; gap: 6px; font-size: 14px; font-weight: 600; }
+  .ent-config small { font-weight: 400; color: var(--suave); font-size: 12px; }
+  .ent-config input, .ent-config select { border: 1px solid var(--borda); border-radius: 10px; padding: 9px 12px; font-weight: 400; background: #fff; }
+  .ent-config input { max-width: 160px; }
+  .ent-config input.salvo, .ent-config select.salvo { background: #e6f5ec; }
+  .ent-config input.falhou { background: #fbeceb; }
+  .ent-nova { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; background: #fff; border: 1px solid var(--borda); border-radius: var(--raio); padding: 12px 14px; margin-bottom: 14px; }
+  .ent-nova input { border: 1px solid var(--borda); border-radius: 10px; padding: 8px 10px; }
+  .ent-nova input[name=nome] { flex: 1; min-width: 180px; }
+  .ent-nova input[name=taxa] { width: 110px; }
+  .ent-nova input[name=tempo] { width: 60px; }
+  .ent-nova button { border: 0; border-radius: 10px; padding: 9px 16px; background: var(--marca); color: #fff; font-weight: 600; }
+  .ent-nova .erro { flex-basis: 100%; }
+  .ent-tabela { max-height: none; }
+  .ent-tabela td input[data-campo=nome] { min-width: 220px; }
+  .ent-tabela td.num input { width: 80px; }
+  .ent-excluir { background: none; border: 0; color: var(--erro); font-size: 13px; }
   @media (max-width: 900px) { .colunas { grid-template-columns: repeat(4, 260px); } }
 </style>
 </head>
@@ -192,6 +211,7 @@
       <button type="button" data-aba="dashboard" id="aba-btn-dashboard" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20V10"/><path d="M10 20V4"/><path d="M16 20v-7"/><path d="M22 20H2"/></svg>Dashboard</button>
       <button type="button" data-aba="relatorios" id="aba-btn-relatorios" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 3H6v18h12V7z"/><path d="M14 3v4h4"/><path d="M9 12h6M9 16h6"/></svg>Relatórios</button>
       <button type="button" data-aba="eventos"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>Eventos <span id="eventos-novos" class="contador" hidden></span></button>
+      <button type="button" data-aba="entrega" id="aba-btn-entrega" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="6" cy="17" r="2.5"/><circle cx="18" cy="17" r="2.5"/><path d="M8.5 17h7M3.5 17V9h9v8M12.5 11h4l3 3v3"/></svg>Entrega</button>
       <button type="button" data-aba="produtos"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 3h6v4l2 3v11H7V10l2-3z"/><path d="M7 14h10"/></svg>Produtos</button>
       <button type="button" data-aba="egestor"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12a8 8 0 0 1 14-5.3L20 9"/><path d="M20 4v5h-5"/><path d="M20 12a8 8 0 0 1-14 5.3L4 15"/><path d="M4 20v-5h5"/></svg>eGestor</button>
     </nav>
@@ -286,6 +306,41 @@
       <button type="button" class="rel-mais" id="rel-mais" hidden>Mostrar mais</button>
     </section>
 
+    <section id="aba-entrega" hidden>
+      <div class="indicadores" id="ent-resumo"></div>
+      <div class="ent-config">
+        <label>Pedido mínimo para entrega (R$)
+          <input id="ent-minimo" inputmode="decimal" placeholder="0,00">
+          <small>Use 0 para não ter mínimo. Retirada na loja não tem mínimo.</small>
+        </label>
+        <label>Quando o bairro do cliente não está na lista
+          <select id="ent-fora">
+            <option value="combinar">Aceitar o pedido com taxa a combinar</option>
+            <option value="recusar">Não aceitar (só bairros da lista)</option>
+          </select>
+          <small>Com "taxa a combinar", o pedido chega com aviso e vocês acertam a taxa pelo WhatsApp.</small>
+        </label>
+      </div>
+      <form class="ent-nova" id="ent-nova" hidden>
+        <strong>Nova área</strong>
+        <input name="nome" required maxlength="60" placeholder="Nome do bairro">
+        <input name="taxa" required inputmode="decimal" placeholder="Taxa (R$)">
+        <input name="tempo" required inputmode="numeric" value="29" aria-label="Tempo em minutos">
+        <span class="nota">min</span>
+        <button type="submit">Adicionar</button>
+        <p class="erro" id="ent-nova-erro" role="alert" hidden></p>
+      </form>
+      <div class="ferramentas"><input id="ent-busca" type="search" placeholder="Buscar bairro"></div>
+      <div class="tabela-wrap ent-tabela">
+        <table>
+          <thead><tr><th>Atende</th><th>Bairro / área</th><th class="num">Taxa (R$)</th><th class="num">Tempo (min)</th><th class="num">Pedidos</th><th></th></tr></thead>
+          <tbody id="ent-lista"></tbody>
+        </table>
+      </div>
+      <p class="nota" id="ent-contagem"></p>
+      <p class="nota">As alterações valem na hora para a loja. A taxa do pedido é sempre calculada pelo sistema a partir desta tabela.</p>
+    </section>
+
     <section id="aba-eventos" hidden>
       <div class="indicadores" id="orc-resumo"></div>
       <div class="ferramentas">
@@ -354,6 +409,7 @@
 
 <script src="/painel/dashboard.js"></script>
 <script src="/painel/relatorios.js"></script>
+<script src="/painel/entrega.js"></script>
 <script src="/painel/painel.js"></script>
 </body>
 </html>

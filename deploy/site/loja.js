@@ -117,10 +117,49 @@
           </div>
         </div>`).join("")
       : `<p class="vazio">Sua sacola está vazia.</p>`;
-    $("#t-subtotal").textContent = brl(subtotal());
-    $("#t-total").textContent = brl(subtotal());
-    const retirada = $("#checkout").tipo.value === "retirada";
-    $("#t-entrega").textContent = retirada ? "grátis (retirada)" : "a calcular";
+    const sub = subtotal();
+    const ent = entregaEscolhida();
+    $("#t-subtotal").textContent = brl(sub);
+    $("#t-entrega").textContent = ent.texto;
+    $("#t-total").textContent = brl(sub + (ent.taxa || 0)) + (ent.aCombinar ? " + entrega" : "");
+    // Recado embaixo do bairro: tempo, taxa a combinar ou pedido mínimo
+    const nota = $("#nota-entrega");
+    const falta = entrega && ent.tipo === "entrega" && entrega.pedidoMinimo > sub ? entrega.pedidoMinimo - sub : 0;
+    nota.classList.toggle("alerta-minimo", falta > 0);
+    nota.textContent = falta > 0
+      ? `Pedido mínimo para entrega: ${brl(entrega.pedidoMinimo)}. Faltam ${brl(falta)}.`
+      : ent.aCombinar ? "A loja confirma o valor da entrega pelo WhatsApp antes de sair."
+      : ent.area ? `Entrega em até ${ent.area.tempo} min.` : "";
+    nota.hidden = !nota.textContent;
+  }
+
+  // ---------- Entrega (bairros e taxas) ----------
+  let entrega = null; // { areas, pedidoMinimo, foraDaArea }
+  function entregaEscolhida() {
+    const f = $("#checkout");
+    if (f.tipo.value === "retirada") return { tipo: "retirada", taxa: 0, texto: "grátis (retirada)" };
+    const v = f.area.value;
+    if (v === "outra") return { tipo: "entrega", taxa: 0, aCombinar: true, texto: "a combinar" };
+    const area = entrega && entrega.areas.find((a) => String(a.id) === v);
+    if (area) return { tipo: "entrega", taxa: Number(area.taxa), area, texto: brl(area.taxa) };
+    return { tipo: "entrega", taxa: 0, texto: "escolha o bairro" };
+  }
+  function montarBairros() {
+    const sel = $("#checkout").area;
+    const atual = sel.value;
+    sel.innerHTML = `<option value="">Escolha o seu bairro</option>`
+      + entrega.areas.map((a) => `<option value="${a.id}">${esc(a.nome)} · ${brl(a.taxa)}</option>`).join("")
+      + (entrega.foraDaArea === "combinar" ? `<option value="outra">Meu bairro não está na lista</option>` : "");
+    if ([...sel.options].some((o) => o.value === atual)) sel.value = atual;
+  }
+  function carregarEntrega() {
+    return fetch("/api/entrega").then((r) => r.json()).then((dados) => {
+      entrega = dados;
+      montarBairros();
+      atualizarFormulario();
+    }).catch(() => {
+      $("#checkout").area.innerHTML = `<option value="">Não foi possível carregar os bairros</option>`;
+    });
   }
   function atualizarTudo() {
     renderCatalogo();
@@ -174,7 +213,10 @@
     const entrega = f.tipo.value === "entrega";
     $("#campos-endereco").hidden = !entrega;
     f.endereco.required = entrega;
-    f.bairro.required = entrega;
+    f.area.required = entrega;
+    const outro = entrega && f.area.value === "outra";
+    $("#campo-outro-bairro").hidden = !outro;
+    f.bairro.required = outro;
     $("#campo-troco").hidden = f.pagamento.value !== "Dinheiro";
     renderSacola();
   }
@@ -270,6 +312,7 @@
   // ---------- Início ----------
   mostrarStatus();
   setInterval(mostrarStatus, 60000);
+  carregarEntrega();
   fetch("/api/catalogo")
     .then((r) => r.json())
     .then((dados) => {

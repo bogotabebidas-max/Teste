@@ -80,10 +80,35 @@ async function criarAdmin() {
   console.log(`Usuário administrador "${login}" criado.`);
 }
 
+// Áreas copiadas do Delivery VIP (dez/2026). Só entram uma vez: se a loja
+// apagar ou mudar depois, não voltam.
+const AREAS_INICIAIS = [
+  ["Lorenzi", 17], ["Centro", 12], ["São João", 14], ["Pinheiro Machado", 19], ["N. Sra. do Perpétuo Socorro", 14],
+  ["N. Sra. Medianeira", 12], ["N. Sra. das Dores", 12], ["Tomazetti", 18], ["Moradas Santa Marta", 17],
+  ["Juscelino Kubitschek", 20], ["Caturrita", 17], ["Camobi - Base Aérea", 26], ["Km 3", 16], ["São José", 16],
+  ["Terra Nova", 16], ["Pres. João Goulart", 13], ["Diácono João Luiz Pozzobon", 19], ["Salgado Filho", 16],
+  ["Bonfim", 12], ["Boi Morto", 17], ["Itararé", 14], ["Renascença", 15], ["Uglione", 14], ["N. Sra. de Fátima", 12],
+  ["Camobi - UFSM", 25], ["N. Sra. de Lourdes", 12], ["Dom Antônio Reis", 15], ["Noal", 13], ["Pé de Plátano", 21],
+  ["Chácara das Flores", 14], ["Patronato", 12], ["Agroindustrial", 21], ["Schirmer", 14], ["Menino Jesus", 15],
+  ["N. Sra. do Rosário", 12], ["Cerrito", 16], ["Duque de Caxias", 14], ["Moradas Club", 16], ["Passo d'Areia", 12],
+  ["Tancredo Neves", 20], ["Nonoai", 12], ["Urlândia", 16], ["Carolina", 13], ["Camobi", 24], ["Nova Santa Marta", 20],
+];
+
+async function semearAreas() {
+  const { rowCount } = await pool.query(
+    `INSERT INTO configuracoes (chave, valor) VALUES ('areas_semeadas', 'true') ON CONFLICT (chave) DO NOTHING`);
+  if (!rowCount) return;
+  for (const [nome, taxa] of AREAS_INICIAIS) {
+    await pool.query("INSERT INTO areas_entrega (nome, taxa, tempo_min) VALUES ($1, $2, 29) ON CONFLICT (nome) DO NOTHING", [nome, taxa]);
+  }
+  console.log(`${AREAS_INICIAIS.length} áreas de entrega cadastradas.`);
+}
+
 async function iniciar() {
   await esperarBanco();
   await migrar();
   await semearProdutos();
+  await semearAreas();
   await criarAdmin();
 }
 

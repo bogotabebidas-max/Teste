@@ -131,3 +131,20 @@ CREATE SEQUENCE IF NOT EXISTS orcamentos_numero START 101;
 CREATE INDEX IF NOT EXISTS orcamentos_status ON orcamentos (status);
 ALTER TABLE orcamentos ADD COLUMN IF NOT EXISTS marcas_chopp TEXT[] NOT NULL DEFAULT '{}';
 ALTER TABLE orcamentos ADD COLUMN IF NOT EXISTS energia TEXT NOT NULL DEFAULT '';
+
+-- Áreas de entrega (taxa por bairro) e configurações gerais da loja
+CREATE TABLE IF NOT EXISTS areas_entrega (
+  id          SERIAL PRIMARY KEY,
+  nome        TEXT NOT NULL UNIQUE,
+  taxa        NUMERIC(10,2) NOT NULL CHECK (taxa >= 0),
+  tempo_min   INT NOT NULL DEFAULT 30 CHECK (tempo_min > 0),
+  ativa       BOOLEAN NOT NULL DEFAULT TRUE,
+  criado_em   TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+CREATE TABLE IF NOT EXISTS configuracoes (
+  chave          TEXT PRIMARY KEY,
+  valor          JSONB NOT NULL,
+  atualizado_em  TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+ALTER TABLE pedidos ADD COLUMN IF NOT EXISTS area_id INT REFERENCES areas_entrega(id) ON DELETE SET NULL;
+ALTER TABLE pedidos ADD COLUMN IF NOT EXISTS taxa_a_combinar BOOLEAN NOT NULL DEFAULT FALSE;

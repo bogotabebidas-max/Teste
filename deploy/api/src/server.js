@@ -6,6 +6,7 @@ const egestor = require("./egestor");
 const auditoria = require("./auditoria");
 const dashboard = require("./dashboard");
 const relatorios = require("./relatorios");
+const entrega = require("./entrega");
 
 const PORTA = Number(process.env.PORT || 3000);
 const STATUS = ["novo", "preparo", "saiu", "entregue", "cancelado"];
@@ -131,6 +132,11 @@ rota("GET", "/api/catalogo", async (req, res) => {
   responder(res, 200, { categorias: cats.map((c) => c.nome).filter((n) => usadas.has(n)), produtos: prods });
 });
 
+// Bairros atendidos e regras de entrega (para o checkout da loja)
+rota("GET", "/api/entrega", async (req, res) => {
+  responder(res, 200, await entrega.publico());
+});
+
 // Novo pedido (cliente)
 rota("POST", "/api/pedidos", async (req, res) => {
   limitePedidos(ipDe(req));
@@ -141,7 +147,21 @@ rota("POST", "/api/pedidos", async (req, res) => {
   const digitos = fone.replace(/\D/g, "");
   if (digitos.length < 10 || digitos.length > 13) throw new ErroHttp(400, "Informe um WhatsApp válido, com DDD.");
   const endereco = texto(b.endereco, 160, tipo === "entrega", "endereço");
-  const bairro = texto(b.bairro, 80, tipo === "entrega", "bairro");
+  // Bairro: uma das áreas cadastradas (taxa vem do banco) ou "outra" (taxa a combinar)
+  let area = null, aCombinar = false, bairro = "";
+  const cfgEntrega = await entrega.config();
+  if (tipo === "entrega") {
+    if (b.area === "outra") {
+      if (cfgEntrega.foraDaArea !== "combinar") throw new ErroHttp(400, "Escolha o seu bairro na lista.");
+      bairro = texto(b.bairro, 80, true, "bairro");
+      aCombinar = true;
+    } else {
+      const { rows } = await pool.query("SELECT id, nome, taxa FROM areas_entrega WHERE id = $1 AND ativa", [Number(b.area) || 0]);
+      if (!rows[0]) throw new ErroHttp(400, "Escolha o seu bairro na lista.");
+      area = rows[0];
+      bairro = area.nome;
+    }
+  }
   const complemento = texto(b.complemento, 80, false, "complemento");
   const pagamento = PAGAMENTOS.includes(b.pagamento) ? b.pagamento : null;
   if (!pagamento) throw new ErroHttp(400, "Escolha a forma de pagamento.");
@@ -164,7 +184,10 @@ rota("POST", "/api/pedidos", async (req, res) => {
      WHERE p.id = ANY($1) AND p.ativo AND c.ativa`, [[...qtds.keys()]]);
   if (prods.length !== qtds.size) throw new ErroHttp(409, "Algum produto da sacola não está mais disponível. Atualize a página.");
   const subtotal = Math.round(prods.reduce((s, p) => s + p.preco * qtds.get(p.id), 0) * 100) / 100;
-  const taxa = 0; // definida depois (fixa, por bairro ou por distância)
+  if (tipo === "entrega" && subtotal < cfgEntrega.pedidoMinimo) {
+    throw new ErroHttp(400, `O pedido mínimo para entrega é ${cfgEntrega.pedidoMinimo.toLocaleString("pt-BR", { style: "currency", currency: "BRL" })}.`);
+  }
+  const taxa = area ? Number(area.taxa) : 0;
 
   const cliente = await pool.connect();
   let pedido;
@@ -172,9 +195,10 @@ rota("POST", "/api/pedidos", async (req, res) => {
     await cliente.query("BEGIN");
     const { rows } = await cliente.query(
       `INSERT INTO pedidos (numero, token, tipo, cliente_nome, cliente_fone, endereco, bairro, complemento,
-                            pagamento, troco, obs, subtotal, taxa_entrega, total)
-       VALUES (nextval('pedidos_numero'), $1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13) RETURNING id, numero, token`,
-      [auth.novoToken(), tipo, nome, fone, endereco, bairro, complemento, pagamento, troco, obs, subtotal, taxa, subtotal + taxa]);
+                            pagamento, troco, obs, subtotal, taxa_entrega, total, area_id, taxa_a_combinar)
+       VALUES (nextval('pedidos_numero'), $1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15) RETURNING id, numero, token`,
+      [auth.novoToken(), tipo, nome, fone, endereco, bairro, complemento, pagamento, troco, obs, subtotal, taxa,
+       Math.round((subtotal + taxa) * 100) / 100, area ? area.id : null, aCombinar]);
     pedido = rows[0];
     for (const p of prods) {
       await cliente.query(
@@ -190,7 +214,7 @@ rota("POST", "/api/pedidos", async (req, res) => {
     cliente.release();
   }
   transmitir("pedido", formatarPedido(await buscarPedido(pedido.numero)));
-  responder(res, 201, { numero: pedido.numero, token: pedido.token, total: subtotal + taxa });
+  responder(res, 201, { numero: pedido.numero, token: pedido.token, total: Math.round((subtotal + taxa) * 100) / 100, taxaACombinar: aCombinar });
 });
 
 // Acompanhamento do pedido pelo cliente
@@ -414,6 +438,69 @@ rota("GET", "/api/admin/relatorios/:tipo", async (req, res, p, url) => {
     "Cache-Control": "no-store",
   });
   res.end(relatorios.csv(rel));
+});
+
+// ---------------------------------------------------------- áreas de entrega
+rota("GET", "/api/admin/entrega", async (req, res) => {
+  await exigirUsuario(req);
+  const [areas, config] = await Promise.all([entrega.areas(false), entrega.config()]);
+  responder(res, 200, { areas, config });
+});
+
+function lerArea(b, parcial) {
+  const dados = {};
+  if (!parcial || b.nome !== undefined) dados.nome = texto(b.nome, 60, true, "nome da área");
+  if (!parcial || b.taxa !== undefined) {
+    const v = Number(b.taxa);
+    if (!Number.isFinite(v) || v < 0 || v > 1000) throw new ErroHttp(400, "Taxa inválida.");
+    dados.taxa = Math.round(v * 100) / 100;
+  }
+  if (!parcial || b.tempo !== undefined) {
+    const v = Number(b.tempo);
+    if (!Number.isInteger(v) || v < 1 || v > 600) throw new ErroHttp(400, "Tempo inválido (em minutos).");
+    dados.tempo_min = v;
+  }
+  if (b.ativa !== undefined) dados.ativa = Boolean(b.ativa);
+  return dados;
+}
+const nomeRepetido = (e) => { if (e.code === "23505") throw new ErroHttp(409, "Já existe uma área com esse nome."); throw e; };
+
+rota("POST", "/api/admin/entrega/areas", async (req, res) => {
+  await exigirUsuario(req, "admin");
+  const d = lerArea(await lerJson(req), false);
+  const { rows } = await pool.query(
+    "INSERT INTO areas_entrega (nome, taxa, tempo_min, ativa) VALUES ($1, $2, $3, $4) RETURNING id",
+    [d.nome, d.taxa, d.tempo_min, d.ativa ?? true]).catch(nomeRepetido);
+  responder(res, 201, { id: rows[0].id });
+});
+
+rota("PATCH", "/api/admin/entrega/areas/:id", async (req, res, p) => {
+  await exigirUsuario(req, "admin");
+  const d = lerArea(await lerJson(req), true);
+  const campos = Object.keys(d);
+  if (!campos.length) throw new ErroHttp(400, "Nada para alterar.");
+  const { rowCount } = await pool.query(
+    `UPDATE areas_entrega SET ${campos.map((c, i) => `${c} = $${i + 2}`).join(", ")} WHERE id = $1`,
+    [Number(p.id) || 0, ...campos.map((c) => d[c])]).catch(nomeRepetido);
+  if (!rowCount) throw new ErroHttp(404, "Área não encontrada.");
+  responder(res, 200, { ok: true });
+});
+
+rota("DELETE", "/api/admin/entrega/areas/:id", async (req, res, p) => {
+  await exigirUsuario(req, "admin");
+  const { rowCount } = await pool.query("DELETE FROM areas_entrega WHERE id = $1", [Number(p.id) || 0]);
+  if (!rowCount) throw new ErroHttp(404, "Área não encontrada.");
+  responder(res, 200, { ok: true });
+});
+
+rota("PUT", "/api/admin/entrega/config", async (req, res) => {
+  await exigirUsuario(req, "admin");
+  try {
+    responder(res, 200, await entrega.salvarConfig(await lerJson(req)));
+  } catch (e) {
+    if (e.status) throw new ErroHttp(e.status, e.message);
+    throw e;
+  }
 });
 
 // ------------------------------------------------------------------ servidor

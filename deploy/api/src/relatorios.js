@@ -36,7 +36,7 @@ async function pedidos(url) {
     cond.push(`(${c})`);
   }
   const { rows } = await pool.query(
-    `SELECT p.numero, p.criado_em, p.cliente_nome, p.cliente_fone, p.tipo, p.bairro, p.pagamento, p.status,
+    `SELECT p.numero, p.criado_em, p.cliente_nome, p.cliente_fone, p.tipo, p.taxa_a_combinar, p.bairro, p.pagamento, p.status,
             p.subtotal, p.taxa_entrega, p.total,
             (SELECT COALESCE(sum(qtd), 0)::int FROM pedido_itens i WHERE i.pedido_id = p.id) AS itens,
             (SELECT string_agg(i.qtd || 'x ' || i.nome || CASE WHEN i.descricao <> '' THEN ' ' || i.descricao ELSE '' END, ', ' ORDER BY i.id)
@@ -48,7 +48,7 @@ async function pedidos(url) {
     data: r.criado_em,
     cliente: r.cliente_nome,
     telefone: r.cliente_fone,
-    tipo: NOME_TIPO[r.tipo] || r.tipo,
+    tipo: (NOME_TIPO[r.tipo] || r.tipo) + (r.taxa_a_combinar ? " (taxa a combinar)" : ""),
     bairro: r.bairro,
     pagamento: r.pagamento,
     status: NOME_STATUS[r.status] || r.status,
