@@ -290,7 +290,7 @@ rota("PATCH", "/api/admin/produtos/:id", async (req, res, p) => {
 const TIPOS_EVENTO = ["Aniversário", "Casamento", "Formatura", "Confraternização de empresa", "Festa", "Churrasco", "Outro"];
 const SERVICOS_EVENTO = ["Chopp com chopeira", "Aluguel de freezer", "Bebidas consignadas", "Gelo", "Entrega e retirada"];
 const STATUS_ORC = ["novo", "contato", "enviado", "fechado", "perdido"];
-const MARCAS_CHOPP = ["Tradição", "Imigração", "Roleta Russa", "Tupiniquim", "Indiquem uma marca"];
+const MARCAS_CHOPP = ["Brahma", "Heineken", "Tradição", "Imigração", "Roleta Russa", "Tupiniquim", "Indiquem uma marca"];
 const ENERGIA = { sim: "Sim", nao: "Não", nao_sei: "Não sei" };
 const limiteOrcamentos = limitador(5, 60 * 60 * 1000);
 
