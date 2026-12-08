@@ -1,0 +1,236 @@
+// Protótipo da loja de delivery. Sem backend: o pedido fica no
+// localStorage do navegador e aparece no /painel/ do mesmo navegador.
+(function () {
+  "use strict";
+
+  const CHAVE_SACOLA = "bogota_sacola";
+  const CHAVE_PEDIDOS = "bogota_pedidos";
+  const CHAVE_IDADE = "bogota_maior18";
+
+  const $ = (sel) => document.querySelector(sel);
+  const brl = (v) => v.toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
+  const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+  const normal = (s) => s.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
+
+  let produtos = [];
+  let categorias = [];
+  let porId = new Map();
+  let sacola = carregar(CHAVE_SACOLA, {});
+
+  function carregar(chave, padrao) {
+    try { return JSON.parse(localStorage.getItem(chave)) ?? padrao; } catch { return padrao; }
+  }
+  function salvar(chave, valor) { localStorage.setItem(chave, JSON.stringify(valor)); }
+
+  // ---------- Horário de funcionamento (America/Sao_Paulo) ----------
+  function statusLoja() {
+    const agora = new Date(new Date().toLocaleString("en-US", { timeZone: "America/Sao_Paulo" }));
+    const dia = agora.getDay(); // 0 = domingo
+    const min = agora.getHours() * 60 + agora.getMinutes();
+    const fimDeSemana = dia === 0 || dia === 6;
+    const abre = fimDeSemana ? 10 * 60 + 30 : 17 * 60;
+    const fecha = 23 * 60 + 59;
+    const aberto = min >= abre && min <= fecha;
+    const txtAbre = fimDeSemana ? "10:30" : "17:00";
+    return aberto
+      ? { aberto, texto: "Aberto agora · até 23:59" }
+      : { aberto, texto: min < abre ? `Fechado · abre às ${txtAbre}` : "Fechado · abre amanhã" };
+  }
+  function mostrarStatus() {
+    const s = statusLoja();
+    const el = $("#status");
+    el.textContent = s.texto;
+    el.className = "status " + (s.aberto ? "aberto" : "fechado");
+  }
+
+  // ---------- Catálogo ----------
+  function cartao(p) {
+    const qtd = sacola[p.id] || 0;
+    const img = p.imagem
+      ? `<img src="${esc(p.imagem)}" alt="" loading="lazy" onerror="this.replaceWith(Object.assign(document.createElement('div'),{className:'sem-foto',textContent:'🍾'}))">`
+      : `<div class="sem-foto">🍾</div>`;
+    return `<article class="produto">
+      ${img}
+      <div class="produto-info">
+        <div class="produto-nome">${esc(p.nome)}</div>
+        ${p.descricao ? `<div class="produto-desc">${esc(p.descricao)}</div>` : ""}
+        ${p.gelada ? `<span class="selo">❄ Gelada</span>` : ""}
+        <div class="produto-rodape">
+          <span class="preco">${brl(p.preco)}</span>
+          <div class="qtd" data-id="${esc(p.id)}">
+            ${qtd ? `<button type="button" data-acao="menos" aria-label="Remover um">−</button><span>${qtd}</span>` : ""}
+            <button type="button" class="mais" data-acao="mais" aria-label="Adicionar">+</button>
+          </div>
+        </div>
+      </div>
+    </article>`;
+  }
+
+  function renderCatalogo() {
+    const termo = normal($("#busca").value.trim());
+    const lista = termo
+      ? produtos.filter((p) => normal(p.nome + " " + p.descricao + " " + p.categoria).includes(termo))
+      : produtos;
+    const html = categorias
+      .map((c, i) => {
+        const itens = lista.filter((p) => p.categoria === c);
+        if (!itens.length) return "";
+        return `<section class="secao"><h2 id="cat-${i}">${esc(c)}</h2><div class="grade">${itens.map(cartao).join("")}</div></section>`;
+      })
+      .join("");
+    $("#catalogo").innerHTML = html || `<p class="vazio">Nenhum produto encontrado.</p>`;
+  }
+
+  function renderCategorias() {
+    $("#categorias").innerHTML = categorias
+      .map((c, i) => `<button type="button" data-cat="${i}">${esc(c)}</button>`)
+      .join("");
+  }
+
+  // ---------- Sacola ----------
+  function itensSacola() {
+    return Object.entries(sacola)
+      .filter(([id, q]) => q > 0 && porId.has(id))
+      .map(([id, q]) => ({ produto: porId.get(id), qtd: q }));
+  }
+  function subtotal() {
+    return itensSacola().reduce((s, i) => s + i.produto.preco * i.qtd, 0);
+  }
+  function alterar(id, delta) {
+    sacola[id] = Math.max(0, (sacola[id] || 0) + delta);
+    if (!sacola[id]) delete sacola[id];
+    salvar(CHAVE_SACOLA, sacola);
+    atualizarTudo();
+  }
+  function renderSacola() {
+    const itens = itensSacola();
+    const qtd = itens.reduce((s, i) => s + i.qtd, 0);
+    $("#sacola-barra").hidden = qtd === 0;
+    $("#sacola-qtd").textContent = qtd;
+    $("#sacola-total").textContent = brl(subtotal());
+    $("#sacola-itens").innerHTML = itens.length
+      ? itens.map(({ produto: p, qtd: q }) => `<div class="item">
+          <div class="item-nome">${esc(p.nome)}<small>${p.descricao ? esc(p.descricao) + " · " : ""}${brl(p.preco)}</small></div>
+          <div class="qtd" data-id="${esc(p.id)}">
+            <button type="button" data-acao="menos" aria-label="Remover um">−</button><span>${q}</span>
+            <button type="button" class="mais" data-acao="mais" aria-label="Adicionar">+</button>
+          </div>
+        </div>`).join("")
+      : `<p class="vazio">Sua sacola está vazia.</p>`;
+    $("#t-subtotal").textContent = brl(subtotal());
+    $("#t-total").textContent = brl(subtotal());
+    const retirada = $("#checkout").tipo.value === "retirada";
+    $("#t-entrega").textContent = retirada ? "grátis (retirada)" : "a calcular";
+  }
+  function atualizarTudo() {
+    renderCatalogo();
+    renderSacola();
+  }
+
+  // ---------- Checkout ----------
+  function enviarPedido(ev) {
+    ev.preventDefault();
+    const f = ev.target;
+    const itens = itensSacola();
+    if (!itens.length) return;
+    const pedidos = carregar(CHAVE_PEDIDOS, []);
+    const numero = String((pedidos.reduce((m, p) => Math.max(m, p.numero), 1000)) + 1);
+    const dados = Object.fromEntries(new FormData(f).entries());
+    pedidos.push({
+      numero: Number(numero),
+      criadoEm: new Date().toISOString(),
+      status: "novo",
+      canal: "delivery",
+      cliente: { nome: dados.nome, telefone: dados.telefone },
+      tipo: dados.tipo,
+      endereco: dados.tipo === "entrega" ? { rua: dados.endereco, bairro: dados.bairro, complemento: dados.complemento } : null,
+      pagamento: dados.pagamento,
+      troco: dados.troco || "",
+      obs: dados.obs || "",
+      itens: itens.map(({ produto: p, qtd: q }) => ({ id: p.id, nome: p.nome, descricao: p.descricao, preco: p.preco, qtd: q })),
+      total: subtotal(),
+    });
+    salvar(CHAVE_PEDIDOS, pedidos);
+    sacola = {};
+    salvar(CHAVE_SACOLA, sacola);
+    f.reset();
+    atualizarFormulario();
+    atualizarTudo();
+    fechar($("#sacola"));
+    $("#conf-numero").textContent = "#" + numero;
+    abrir($("#confirmacao"));
+  }
+  function atualizarFormulario() {
+    const f = $("#checkout");
+    const entrega = f.tipo.value === "entrega";
+    $("#campos-endereco").hidden = !entrega;
+    f.endereco.required = entrega;
+    f.bairro.required = entrega;
+    $("#campo-troco").hidden = f.pagamento.value !== "Dinheiro";
+    renderSacola();
+  }
+
+  // ---------- Modais ----------
+  function abrir(el) { el.hidden = false; document.body.style.overflow = "hidden"; }
+  function fechar(el) { el.hidden = true; document.body.style.overflow = ""; }
+
+  // ---------- Eventos ----------
+  document.addEventListener("click", (ev) => {
+    const btnQtd = ev.target.closest(".qtd button");
+    if (btnQtd) {
+      const id = btnQtd.parentElement.dataset.id;
+      alterar(id, btnQtd.dataset.acao === "mais" ? 1 : -1);
+      return;
+    }
+    const cat = ev.target.closest("[data-cat]");
+    if (cat) {
+      $("#busca").value = "";
+      renderCatalogo();
+      document.getElementById("cat-" + cat.dataset.cat)?.scrollIntoView({ behavior: "smooth" });
+      return;
+    }
+    const abrirAlvo = ev.target.closest("[data-abrir]");
+    if (abrirAlvo) { abrir(document.getElementById(abrirAlvo.dataset.abrir)); return; }
+    if (ev.target.closest("[data-fechar]")) {
+      fechar(ev.target.closest(".modal, .painel-lateral"));
+    }
+  });
+  $("#sacola-barra").addEventListener("click", () => abrir($("#sacola")));
+  $("#busca").addEventListener("input", renderCatalogo);
+  $("#checkout").addEventListener("change", atualizarFormulario);
+  $("#checkout").addEventListener("submit", enviarPedido);
+
+  // Destaca a categoria visível
+  const observador = new IntersectionObserver((entradas) => {
+    entradas.forEach((e) => {
+      if (!e.isIntersecting) return;
+      const i = e.target.id.replace("cat-", "");
+      document.querySelectorAll("#categorias button").forEach((b) => b.classList.toggle("ativa", b.dataset.cat === i));
+      document.querySelector(`#categorias [data-cat="${i}"]`)?.scrollIntoView({ inline: "center", block: "nearest" });
+    });
+  }, { rootMargin: "-180px 0px -60% 0px" });
+  new MutationObserver(() => document.querySelectorAll(".secao h2").forEach((h) => observador.observe(h)))
+    .observe($("#catalogo"), { childList: true });
+
+  // Verificação de idade
+  if (!localStorage.getItem(CHAVE_IDADE)) {
+    abrir($("#idade"));
+    $("#idade-sim").addEventListener("click", () => { localStorage.setItem(CHAVE_IDADE, "1"); fechar($("#idade")); });
+    $("#idade-nao").addEventListener("click", () => { location.href = "https://www.google.com"; });
+  }
+
+  // ---------- Início ----------
+  mostrarStatus();
+  setInterval(mostrarStatus, 60000);
+  fetch("/dados/produtos.json")
+    .then((r) => r.json())
+    .then((dados) => {
+      produtos = dados.produtos;
+      categorias = dados.categorias;
+      porId = new Map(produtos.map((p) => [p.id, p]));
+      renderCategorias();
+      atualizarFormulario();
+      atualizarTudo();
+    })
+    .catch(() => { $("#catalogo").innerHTML = `<p class="vazio">Não foi possível carregar os produtos.</p>`; });
+})();

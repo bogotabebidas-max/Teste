@@ -2,20 +2,127 @@
 <html lang="pt-BR">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Bogotá Bebidas</title>
-<style>
-  body { margin: 0; min-height: 100vh; display: grid; place-items: center;
-         font-family: system-ui, sans-serif; background: #111; color: #f5f5f5; }
-  main { text-align: center; padding: 2rem; }
-  h1 { margin: 0 0 .5rem; font-size: 2rem; }
-  p { margin: 0; color: #aaa; }
-</style>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#111111">
+<title>Delivery | Bogotá Bebidas</title>
+<link rel="stylesheet" href="/estilo.css">
 </head>
 <body>
-<main>
-  <h1>Bogotá Bebidas</h1>
-  <p>Servidor no ar. Em breve, o novo sistema.</p>
-</main>
+
+<div class="prototipo">Protótipo do novo sistema. Os pedidos feitos aqui não são reais.</div>
+
+<header class="topo">
+  <div class="topo-linha">
+    <div class="marca">
+      <strong>Bogotá Bebidas</strong>
+      <button class="status" id="status" type="button" data-abrir="info"></button>
+    </div>
+    <button class="btn-icone" type="button" data-abrir="info" aria-label="Informações da loja">ⓘ</button>
+  </div>
+  <label class="busca">
+    <span aria-hidden="true">🔍</span>
+    <input id="busca" type="search" placeholder="Buscar produtos" autocomplete="off">
+  </label>
+  <nav class="categorias" id="categorias" aria-label="Categorias"></nav>
+</header>
+
+<main id="catalogo" class="catalogo"></main>
+
+<button class="sacola-barra" id="sacola-barra" type="button" hidden>
+  <span><span id="sacola-qtd">0</span> itens</span>
+  <strong>Ver sacola</strong>
+  <span id="sacola-total">R$ 0,00</span>
+</button>
+
+<!-- Sacola e checkout -->
+<div class="painel-lateral" id="sacola" hidden>
+  <div class="painel-fundo" data-fechar></div>
+  <section class="painel-conteudo" role="dialog" aria-label="Sacola">
+    <div class="painel-cabeca">
+      <h2>Sua sacola</h2>
+      <button class="btn-icone" type="button" data-fechar aria-label="Fechar">✕</button>
+    </div>
+    <div id="sacola-itens" class="sacola-itens"></div>
+    <form id="checkout" class="checkout">
+      <h3>Entrega</h3>
+      <div class="opcoes" role="radiogroup">
+        <label><input type="radio" name="tipo" value="entrega" checked> Entrega</label>
+        <label><input type="radio" name="tipo" value="retirada"> Retirar na loja</label>
+      </div>
+      <label>Nome<input name="nome" required autocomplete="name"></label>
+      <label>WhatsApp<input name="telefone" required inputmode="tel" autocomplete="tel" placeholder="(55) 9 0000-0000"></label>
+      <div id="campos-endereco">
+        <label>Endereço<input name="endereco" required autocomplete="street-address" placeholder="Rua, número"></label>
+        <div class="duas">
+          <label>Bairro<input name="bairro" required></label>
+          <label>Complemento<input name="complemento" placeholder="Apto, bloco..."></label>
+        </div>
+      </div>
+      <h3>Pagamento na entrega</h3>
+      <select name="pagamento" required>
+        <option value="Pix">Pix</option>
+        <option value="Dinheiro">Dinheiro</option>
+        <option value="Crédito">Cartão de crédito</option>
+        <option value="Débito">Cartão de débito</option>
+        <option value="Banricompras">Banricompras (débito)</option>
+      </select>
+      <label id="campo-troco" hidden>Troco para<input name="troco" inputmode="decimal" placeholder="R$ 100,00"></label>
+      <label>Observações<textarea name="obs" rows="2" placeholder="Ex.: bem gelada, interfone com defeito..."></textarea></label>
+      <dl class="totais">
+        <div><dt>Subtotal</dt><dd id="t-subtotal">R$ 0,00</dd></div>
+        <div><dt>Taxa de entrega</dt><dd id="t-entrega">a calcular</dd></div>
+        <div class="total"><dt>Total</dt><dd id="t-total">R$ 0,00</dd></div>
+      </dl>
+      <button class="btn-principal" type="submit">Enviar pedido</button>
+    </form>
+  </section>
+</div>
+
+<!-- Confirmação -->
+<div class="modal" id="confirmacao" hidden>
+  <div class="painel-fundo" data-fechar></div>
+  <section class="modal-conteudo" role="dialog" aria-label="Pedido enviado">
+    <div class="ok">✓</div>
+    <h2>Pedido <span id="conf-numero"></span> recebido!</h2>
+    <p>No sistema real, você acompanharia o pedido por aqui e pelo WhatsApp.</p>
+    <p class="nota">Protótipo: o pedido aparece no <a href="/painel/">painel da loja</a> deste mesmo navegador.</p>
+    <button class="btn-principal" type="button" data-fechar>Continuar comprando</button>
+  </section>
+</div>
+
+<!-- Informações -->
+<div class="modal" id="info" hidden>
+  <div class="painel-fundo" data-fechar></div>
+  <section class="modal-conteudo" role="dialog" aria-label="Sobre a loja">
+    <div class="painel-cabeca">
+      <h2>Bogotá Bebidas</h2>
+      <button class="btn-icone" type="button" data-fechar aria-label="Fechar">✕</button>
+    </div>
+    <h3>Endereço</h3>
+    <p>Rua Conde de Porto Alegre, 277, Sala 02<br>Nossa Senhora de Fátima, Santa Maria/RS</p>
+    <h3>Horário</h3>
+    <ul class="horarios">
+      <li><span>Segunda a sexta</span><span>17:00 às 23:59</span></li>
+      <li><span>Sábado e domingo</span><span>10:30 às 23:59</span></li>
+    </ul>
+    <h3>Pagamento na entrega</h3>
+    <p>Pix, dinheiro, crédito e débito (Visa, Mastercard, Elo, Amex, Hipercard, Hiper, Diners, Cabal, Banricompras).</p>
+  </section>
+</div>
+
+<!-- Verificação de idade -->
+<div class="modal" id="idade" hidden>
+  <div class="painel-fundo"></div>
+  <section class="modal-conteudo" role="dialog" aria-label="Verificação de idade">
+    <h2>Você tem 18 anos ou mais?</h2>
+    <p>A venda de bebidas alcoólicas é proibida para menores de 18 anos.</p>
+    <div class="duas">
+      <button class="btn-secundario" type="button" id="idade-nao">Não</button>
+      <button class="btn-principal" type="button" id="idade-sim">Sim, sou maior de 18</button>
+    </div>
+  </section>
+</div>
+
+<script src="/loja.js"></script>
 </body>
 </html>
