@@ -309,6 +309,7 @@
       : "Ainda não sincronizado.";
     $("#eg-status").innerHTML = txt;
     $("#eg-sincronizar").disabled = !st.configurado || st.sincronizando || usuario.papel !== "admin";
+    $("#eg-sincronizar").setAttribute("aria-busy", String(Boolean(st.sincronizando)));
     clearTimeout(aguardandoSync);
     if (st.sincronizando) aguardandoSync = setTimeout(carregarEgestor, 5000);
     auditoria = await api("/admin/egestor/auditoria");
@@ -357,6 +358,8 @@
   $("#eg-busca").addEventListener("input", renderEgestor);
   $("#eg-filtro").addEventListener("change", renderEgestor);
   $("#eg-sincronizar").addEventListener("click", async () => {
+    $("#eg-sincronizar").setAttribute("aria-busy", "true");
+    $("#eg-sincronizar").disabled = true;
     try { await api("/admin/egestor/sincronizar", { method: "POST" }); } catch (e) { alert(e.message); }
     carregarEgestor();
   });

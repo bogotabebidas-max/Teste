@@ -21,8 +21,21 @@
   .abas button:hover { background: rgba(255,255,255,.08); color: #fff; }
   .abas button.ativa { background: var(--amarelo); color: var(--marca); font-weight: 600; }
   .abas .contador { margin-left: auto; }
+  /* Ícone eGestor (logo + setas de sincronização) */
+  .ico-eg { width: 24px; height: 24px; flex: none; overflow: visible; }
+  .ico-eg .ico-eg-setas { transform-origin: 24px 24px; }
+  .ico-eg.girando .ico-eg-setas, [aria-busy="true"] > .ico-eg .ico-eg-setas { animation: girar-eg 1.1s linear infinite; }
+  @keyframes girar-eg { to { transform: rotate(360deg); } }
+  @media (prefers-reduced-motion: reduce) { .ico-eg .ico-eg-setas { animation: none !important; } }
+  .cfg-card .ico-eg.ico-eg-card { width: 58px; height: 58px; color: var(--marca); }
+  .botao-eg { display: inline-flex; align-items: center; gap: 8px; border: 0; border-radius: 10px; padding: 8px 14px 8px 10px; background: var(--marca); color: #fff; font-weight: 700; cursor: pointer; }
+  .botao-eg .ico-eg { width: 26px; height: 26px; }
+  .botao-eg.secundario { background: #fff; color: var(--marca); border: 1px solid var(--marca); }
+  .botao-eg:disabled { opacity: .7; cursor: default; }
+  .botao-eg[aria-busy="true"] { opacity: 1; }
   /* Produtos */
-  .prod-novo { margin-left: auto; border: 0; border-radius: 10px; padding: 9px 16px; background: var(--marca); color: #fff; font-weight: 700; }
+  #p-sincronizar { margin-left: auto; }
+  .prod-novo { margin-left: 8px; border: 0; border-radius: 10px; padding: 9px 16px; background: var(--marca); color: #fff; font-weight: 700; }
   .botao-aviso { margin-left: 8px; border: 0; border-radius: 8px; padding: 6px 12px; background: var(--marca); color: #fff; font-weight: 600; }
   .prod-lista { display: flex; flex-direction: column; background: #fff; border: 1px solid var(--borda); border-radius: var(--raio); overflow: hidden; }
   .prod-linha { display: grid; grid-template-columns: 44px 56px minmax(0, 1fr) auto; gap: 12px; align-items: center; padding: 10px 14px; border-bottom: 1px solid var(--borda); cursor: pointer; }
@@ -87,6 +100,7 @@
   .pg-egestor .linha { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
   .pg-egestor button { border: 1px solid var(--marca); background: #fff; color: var(--marca); border-radius: 8px; padding: 6px 12px; font-weight: 600; }
   .pg-egestor button.principal { background: var(--marca); color: #fff; }
+  .pg-egestor button.botao-eg { display: inline-flex; padding: 4px 12px 4px 7px; }
   .pg-egestor input { flex: 1; min-width: 180px; }
   .pg-eg-res { list-style: none; margin: 0; padding: 0; max-height: 220px; overflow: auto; border: 1px solid var(--borda); border-radius: 10px; background: #fff; }
   .pg-eg-res li { padding: 8px 10px; border-bottom: 1px solid var(--borda); display: flex; justify-content: space-between; gap: 10px; cursor: pointer; }
@@ -191,6 +205,7 @@
   .eg-barra { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; margin-bottom: 16px; }
   .eg-barra .nota { margin: 0; }
   .eg-barra button, .eg-barra a.botao { border: 0; border-radius: 10px; padding: 9px 14px; font-weight: 600; background: var(--marca); color: #fff; text-decoration: none; font-size: 14px; }
+  .eg-barra .botao-eg { display: inline-flex; padding: 6px 14px 6px 9px; }
   .eg-barra a.botao { background: #fff; color: var(--marca); border: 1px solid var(--borda); }
   .alerta { display: inline-block; font-size: 12px; border-radius: 6px; padding: 1px 6px; margin: 1px 2px 1px 0; }
   .alerta.erro { background: #fbeceb; color: var(--erro); }
@@ -488,7 +503,7 @@
         <button type="button" class="cfg-card" data-aba="entrega" id="cfg-card-entrega"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-6-5.6-6-11a6 6 0 0 1 12 0c0 5.4-6 11-6 11z"/><circle cx="12" cy="10" r="2.3"/><path d="M4 21h16"/></svg><strong>Áreas de Entrega</strong><span>Bairros atendidos, taxas, tempo de entrega e pedido mínimo.</span></button>
         <button type="button" class="cfg-card" data-aba="pagamentos" id="cfg-card-pagamentos"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2.5" y="5.5" width="19" height="13" rx="2"/><path d="M2.5 10h19M6.5 15h4"/></svg><strong>Formas de Pagamento</strong><span>Pix online no checkout: chave da loja e confirmação dos pagamentos.</span></button>
         <button type="button" class="cfg-card" data-aba="horario"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg><strong>Horários de Atendimento</strong><span>Dias e horários da loja, feriados e pausa rápida.</span></button>
-        <button type="button" class="cfg-card" data-aba="egestor"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12a8 8 0 0 1 14-5.3L20 9"/><path d="M20 4v5h-5"/><path d="M20 12a8 8 0 0 1-14 5.3L4 15"/><path d="M4 20v-5h5"/></svg><strong>Integração eGestor</strong><span>Sincronização de produtos, preços e dados fiscais com o eGestor.</span></button>
+        <button type="button" class="cfg-card" data-aba="egestor" data-ico-egestor="ico-eg-card"><strong>Integração eGestor</strong><span>Sincronização de produtos, preços e dados fiscais com o eGestor.</span></button>
         <div class="cfg-card em-breve" aria-disabled="true"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/></svg><strong>Domínio e segurança</strong><span>Endereço próprio da loja com cadeado (HTTPS). Libera a localização do cliente no checkout.</span><em>Em breve</em></div>
         <div class="cfg-card em-breve" aria-disabled="true"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3.2"/><path d="M3 20a6 6 0 0 1 12 0"/><circle cx="17" cy="9" r="2.5"/><path d="M15.5 14.2A5 5 0 0 1 21 19"/></svg><strong>Gerenciar Equipe</strong><span>Logins para os funcionários, cada um com o que pode ver e fazer.</span><em>Em breve</em></div>
         <div class="cfg-card em-breve" aria-disabled="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 9V3h10v6"/><rect x="3" y="9" width="18" height="8" rx="2"/><path d="M7 14h10v7H7z"/></svg><strong>Impressora</strong><span>Impressão automática do pedido na cozinha e no balcão.</span><em>Em breve</em></div>
@@ -615,6 +630,7 @@
 
     <section id="aba-produtos" hidden>
       <div class="cfg-cabeca"><h2>Produtos</h2><span class="nota" id="p-contagem"></span>
+        <button type="button" class="botao-eg secundario" id="p-sincronizar" data-ico-egestor hidden>Sincronizar com o eGestor</button>
         <button type="button" class="prod-novo" id="p-novo" hidden>+ Novo produto</button></div>
       <div class="aviso" id="p-fotos" hidden></div>
       <div class="ferramentas">
@@ -636,7 +652,7 @@
     <section id="aba-egestor" hidden>
       <div class="cfg-cabeca"><button type="button" class="cfg-voltar" data-aba="configuracoes">← Configurações</button><h2>Integração eGestor</h2></div>
       <div class="eg-barra">
-        <button type="button" id="eg-sincronizar">Sincronizar agora</button>
+        <button type="button" id="eg-sincronizar" class="botao-eg" data-ico-egestor>Sincronizar agora</button>
         <a class="botao" href="/api/admin/egestor/auditoria.csv">Baixar planilha (Excel)</a>
         <p class="nota" id="eg-status">Carregando...</p>
       </div>
@@ -749,6 +765,7 @@
       <button type="button" id="pg-salvar-fechar">Salvar e fechar</button>
     </footer>
   </aside>
+<script src="/painel/icones.js"></script>
 <script src="/painel/dashboard.js"></script>
 <script src="/painel/relatorios.js"></script>
 <script src="/painel/entrega.js"></script>

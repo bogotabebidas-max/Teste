@@ -39,6 +39,7 @@ window.Produtos = (function () {
   async function carregar(usuario) {
     admin = usuario && usuario.papel === "admin";
     $("#p-novo").hidden = !admin;
+    if (admin) api("/admin/egestor/status").then((st) => { $("#p-sincronizar").hidden = !st.configurado; if (st.sincronizando) acompanharSync(); }).catch(() => {});
     try {
       [lista, opcoes] = await Promise.all([api("/admin/produtos"), opcoes ? Promise.resolve(opcoes) : api("/admin/produtos/opcoes")]);
     } catch (e) {
@@ -101,6 +102,46 @@ window.Produtos = (function () {
   $("#p-cat").addEventListener("change", render);
   $("#p-filtro").addEventListener("change", render);
   $("#p-novo").addEventListener("click", () => abrir(null));
+
+  // Sincronizar com o eGestor daqui mesmo (traz produtos, grupos tributários e estoque)
+  const botaoSync = $("#p-sincronizar");
+  const rotuloSync = () => [...botaoSync.childNodes].find((n) => n.nodeType === 3 && n.textContent.trim());
+  function estadoSync(rodando, texto) {
+    botaoSync.setAttribute("aria-busy", String(rodando));
+    botaoSync.disabled = rodando;
+    const t = rotuloSync();
+    if (t) t.textContent = texto;
+  }
+  let vigiaSync = null;
+  async function acompanharSync() {
+    estadoSync(true, "Sincronizando...");
+    clearTimeout(vigiaSync);
+    try {
+      const st = await api("/admin/egestor/status");
+      if (st.sincronizando) { vigiaSync = setTimeout(acompanharSync, 3000); return; }
+      const ok = st.ultima && st.ultima.ok;
+      opcoes = await api("/admin/produtos/opcoes");
+      lista = await api("/admin/produtos");
+      render();
+      estadoSync(false, ok ? "Sincronizado ✓" : "Falhou: tentar de novo");
+      botaoSync.title = st.ultima ? st.ultima.mensagem : "";
+      if (!ok && st.ultima) alert("A sincronização com o eGestor falhou: " + st.ultima.mensagem);
+      setTimeout(() => { if (!botaoSync.disabled) estadoSync(false, "Sincronizar com o eGestor"); }, 4000);
+    } catch (e) {
+      estadoSync(false, "Sincronizar com o eGestor");
+      alert(e.message);
+    }
+  }
+  botaoSync.addEventListener("click", async () => {
+    estadoSync(true, "Sincronizando...");
+    try {
+      await api("/admin/egestor/sincronizar", { method: "POST" });
+      vigiaSync = setTimeout(acompanharSync, 1500);
+    } catch (e) {
+      estadoSync(false, "Sincronizar com o eGestor");
+      alert(e.message);
+    }
+  });
 
   $("#p-lista").addEventListener("change", async (ev) => {
     const el = ev.target.closest("[data-ativo]");
@@ -339,8 +380,9 @@ window.Produtos = (function () {
     const box = $("#pg-egestor");
     if (egCodigo) {
       box.innerHTML = `<div><strong>Ligado ao eGestor:</strong> #${egCodigo} – ${esc(desc || "produto não encontrado na última sincronização")}</div>
-        ${admin ? `<div class="linha"><button type="button" class="principal" data-eg="copiar">Copiar dados fiscais do eGestor</button><button type="button" data-eg="desligar">Desligar</button></div>` : ""}
+        ${admin ? `<div class="linha"><button type="button" class="principal botao-eg" data-eg="copiar" data-ico-egestor>Copiar dados fiscais do eGestor</button><button type="button" data-eg="desligar">Desligar</button></div>` : ""}
         <p class="nota" id="pg-eg-nota" hidden></p>`;
+      window.aplicarIcoEgestor(box);
     } else {
       box.innerHTML = `<div><strong>Sem ligação com o eGestor.</strong> Ligue ao produto do eGestor para copiar os dados fiscais e, se quiser, receber o estoque.</div>
         ${admin ? `<div class="linha"><input type="search" id="pg-eg-busca" placeholder="Buscar no eGestor por nome, código de barras ou código"></div><ul class="pg-eg-res" id="pg-eg-res" hidden></ul>` : ""}`;
@@ -385,6 +427,8 @@ window.Produtos = (function () {
   async function copiarEgestor(perguntar) {
     if (!egCodigo) return;
     if (perguntar && !confirm("Copiar os dados fiscais do eGestor para este produto? (você revisa antes de salvar)")) return;
+    const botao = document.querySelector('[data-eg="copiar"]');
+    if (botao) botao.setAttribute("aria-busy", "true");
     try {
       const d = await api("/admin/produtos/egestor/" + egCodigo);
       const mudou = [];
@@ -417,7 +461,7 @@ window.Produtos = (function () {
         n.hidden = false;
         n.textContent = (mudou.length ? `Copiado: ${mudou.join(", ")}. Confira e clique em Salvar.` : "Os dados já estão iguais aos do eGestor.") + difPreco;
       }
-    } catch (e) { alert(e.message); }
+    } catch (e) { alert(e.message); } finally { if (botao) botao.removeAttribute("aria-busy"); }
   }
 
   // ------------------------------------------------------------- salvar
