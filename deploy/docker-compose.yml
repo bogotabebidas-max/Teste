@@ -5,11 +5,13 @@ services:
   web:
     image: caddy:2
     restart: unless-stopped
+    # --watch: recarrega sozinho quando o Caddyfile muda no deploy
+    command: ["caddy", "run", "--config", "/etc/caddy/Caddyfile", "--adapter", "caddyfile", "--watch"]
     ports:
       - "80:80"
       - "443:443"
     volumes:
-      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - ./caddy:/etc/caddy:ro
       - ./site:/srv:ro
       - caddy_data:/data
       - caddy_config:/config
