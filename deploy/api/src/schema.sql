@@ -129,3 +129,5 @@ CREATE TABLE IF NOT EXISTS orcamentos (
 );
 CREATE SEQUENCE IF NOT EXISTS orcamentos_numero START 101;
 CREATE INDEX IF NOT EXISTS orcamentos_status ON orcamentos (status);
+ALTER TABLE orcamentos ADD COLUMN IF NOT EXISTS marcas_chopp TEXT[] NOT NULL DEFAULT '{}';
+ALTER TABLE orcamentos ADD COLUMN IF NOT EXISTS energia TEXT NOT NULL DEFAULT '';

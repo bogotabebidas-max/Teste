@@ -225,6 +225,8 @@
         <div>${esc(o.nome)} · ${esc(o.telefone)}${o.email ? " · " + esc(o.email) : ""}</div>
         <div>📍 ${esc(o.local)} · 👥 ${o.convidados} convidados</div>
         ${o.servicos.length ? `<div class="tags">${o.servicos.map((x) => `<span>${esc(x)}</span>`).join("")}</div>` : ""}
+        ${o.marcas_chopp && o.marcas_chopp.length ? `<div>🍺 Chopp: ${o.marcas_chopp.map(esc).join(", ")}</div>` : ""}
+        ${o.energia ? `<div>🔌 Energia no local: <strong${o.energia === "Sim" ? "" : ' style="color:var(--vermelho)"'}>${esc(o.energia)}</strong></div>` : ""}
         ${o.detalhes ? `<div><small>📝 ${esc(o.detalhes)}</small></div>` : ""}
         <small class="nota">Recebido em ${new Date(o.criado_em).toLocaleString("pt-BR", { timeZone: "America/Sao_Paulo", dateStyle: "short", timeStyle: "short" })}</small>
         <div class="linha">

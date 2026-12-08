@@ -113,7 +113,25 @@
         <label><input type="checkbox" name="servicos" value="Gelo"> Gelo</label>
         <label><input type="checkbox" name="servicos" value="Entrega e retirada"> Entrega e retirada</label>
       </div>
-      <label>Detalhes (opcional)<textarea name="detalhes" rows="3" placeholder="Bebidas preferidas, marcas, quantidade de chopp, se tem energia no local..."></textarea></label>
+      <fieldset class="grupo-chopp" id="grupo-chopp" hidden>
+        <legend>Marcas de chopp de interesse</legend>
+        <div class="opcoes-lista">
+          <label><input type="checkbox" name="marcas_chopp" value="Tradição"> Tradição</label>
+          <label><input type="checkbox" name="marcas_chopp" value="Imigração"> Imigração</label>
+          <label><input type="checkbox" name="marcas_chopp" value="Roleta Russa"> Roleta Russa</label>
+          <label><input type="checkbox" name="marcas_chopp" value="Tupiniquim"> Tupiniquim</label>
+          <label><input type="checkbox" name="marcas_chopp" value="Indiquem uma marca"> Me indiquem</label>
+        </div>
+      </fieldset>
+      <fieldset class="grupo-chopp">
+        <legend>O local tem energia elétrica (tomada) para chopeira ou freezer?</legend>
+        <div class="opcoes" role="radiogroup">
+          <label><input type="radio" name="energia" value="sim" required> Sim</label>
+          <label><input type="radio" name="energia" value="nao"> Não</label>
+          <label><input type="radio" name="energia" value="nao_sei"> Não sei</label>
+        </div>
+      </fieldset>
+      <label>Detalhes (opcional)<textarea name="detalhes" rows="3" placeholder="Bebidas preferidas, quantidade de chopp, se o local é coberto..."></textarea></label>
       <p class="erro" id="orcamento-erro" role="alert" hidden></p>
       <button class="btn-principal" type="submit">Enviar pedido de orçamento</button>
     </form>

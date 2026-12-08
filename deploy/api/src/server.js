@@ -290,6 +290,8 @@ rota("PATCH", "/api/admin/produtos/:id", async (req, res, p) => {
 const TIPOS_EVENTO = ["Aniversário", "Casamento", "Formatura", "Confraternização de empresa", "Festa", "Churrasco", "Outro"];
 const SERVICOS_EVENTO = ["Chopp com chopeira", "Aluguel de freezer", "Bebidas consignadas", "Gelo", "Entrega e retirada"];
 const STATUS_ORC = ["novo", "contato", "enviado", "fechado", "perdido"];
+const MARCAS_CHOPP = ["Tradição", "Imigração", "Roleta Russa", "Tupiniquim", "Indiquem uma marca"];
+const ENERGIA = { sim: "Sim", nao: "Não", nao_sei: "Não sei" };
 const limiteOrcamentos = limitador(5, 60 * 60 * 1000);
 
 rota("POST", "/api/orcamentos", async (req, res) => {
@@ -312,10 +314,13 @@ rota("POST", "/api/orcamentos", async (req, res) => {
   if (!Number.isInteger(convidados) || convidados < 1 || convidados > 100000) throw new ErroHttp(400, "Informe o número de convidados.");
   const servicos = (Array.isArray(b.servicos) ? b.servicos : []).filter((s) => SERVICOS_EVENTO.includes(s));
   const detalhes = texto(b.detalhes, 1000, false, "detalhes");
+  const marcas = servicos.includes("Chopp com chopeira")
+    ? (Array.isArray(b.marcas_chopp) ? b.marcas_chopp : []).filter((m) => MARCAS_CHOPP.includes(m)) : [];
+  if (!(b.energia in ENERGIA)) throw new ErroHttp(400, "Informe se o local tem energia elétrica.");
   const { rows } = await pool.query(
-    `INSERT INTO orcamentos (numero, nome, telefone, email, tipo_evento, data_evento, horario, local, convidados, servicos, detalhes)
-     VALUES (nextval('orcamentos_numero'), $1,$2,$3,$4,$5,$6,$7,$8,$9,$10) RETURNING *`,
-    [nome, telefone, email, tipo, b.data_evento, horario, local, convidados, servicos, detalhes]);
+    `INSERT INTO orcamentos (numero, nome, telefone, email, tipo_evento, data_evento, horario, local, convidados, servicos, detalhes, marcas_chopp, energia)
+     VALUES (nextval('orcamentos_numero'), $1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12) RETURNING *`,
+    [nome, telefone, email, tipo, b.data_evento, horario, local, convidados, servicos, detalhes, marcas, ENERGIA[b.energia]]);
   transmitir("orcamento", rows[0]);
   responder(res, 201, { numero: rows[0].numero });
 });

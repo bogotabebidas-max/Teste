@@ -188,6 +188,7 @@
     erro.hidden = true;
     const dados = Object.fromEntries(new FormData(f).entries());
     dados.servicos = [...f.querySelectorAll("[name=servicos]:checked")].map((c) => c.value);
+    dados.marcas_chopp = [...f.querySelectorAll("[name=marcas_chopp]:checked")].map((c) => c.value);
     dados.convidados = Number(dados.convidados);
     botao.disabled = true;
     botao.textContent = "Enviando...";
@@ -208,6 +209,11 @@
     }
   }
   $("#form-orcamento").addEventListener("submit", enviarOrcamento);
+  // Marcas de chopp só aparecem quando o cliente quer chopp
+  $("#form-orcamento").addEventListener("change", () => {
+    $("#grupo-chopp").hidden = !$("#form-orcamento [value='Chopp com chopeira']").checked;
+  });
+  $("#form-orcamento").addEventListener("reset", () => setTimeout(() => { $("#grupo-chopp").hidden = true; }, 0));
   // Data mínima = hoje
   $("#form-orcamento").data_evento.min = new Date().toLocaleDateString("sv-SE", { timeZone: "America/Sao_Paulo" });
   if (location.hash === "#orcamento") setTimeout(() => abrir($("#orcamento")), 0);

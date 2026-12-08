@@ -252,3 +252,6 @@ button:disabled { opacity: .6; cursor: wait; }
   .opcoes-lista { grid-template-columns: 1fr; }
   .marca strong { font-size: 18px; }
 }
+
+.grupo-chopp { border: 0; padding: 0; margin: 0; display: flex; flex-direction: column; gap: 8px; }
+.grupo-chopp legend { font-size: 14px; color: var(--suave); margin-bottom: 6px; padding: 0; }
