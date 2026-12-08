@@ -6,15 +6,18 @@
 <meta name="robots" content="noindex">
 <title>Central | Bogotá Bebidas</title>
 <link rel="stylesheet" href="/estilo.css">
+<link rel="icon" type="image/png" sizes="32x32" href="/img/favicon-32.png">
 <style>
   body { padding-bottom: 32px; }
   .central-topo { background: var(--marca); color: #fff; padding: 14px 20px; display: flex; align-items: center; gap: 24px; flex-wrap: wrap; }
-  .central-topo strong { font-size: 18px; }
+  .central-topo strong { font-size: 18px; display: flex; align-items: center; gap: 10px; }
+  .central-topo strong img { width: 36px; height: 37px; }
   .abas { display: flex; gap: 4px; }
   .abas button { background: none; border: 0; color: #bbb; padding: 8px 14px; border-radius: 8px; }
-  .abas button.ativa { background: #2a2a2a; color: #fff; }
-  .usuario { margin-left: auto; display: flex; align-items: center; gap: 14px; font-size: 14px; color: #bbb; }
-  .usuario a, .usuario button { color: #bbb; background: none; border: 0; padding: 0; font-size: 14px; }
+  .abas button { color: #d6def0; }
+  .abas button.ativa { background: var(--amarelo); color: var(--marca); font-weight: 600; }
+  .usuario { margin-left: auto; display: flex; align-items: center; gap: 14px; font-size: 14px; color: #d6def0; }
+  .usuario a, .usuario button { color: #d6def0; background: none; border: 0; padding: 0; font-size: 14px; }
   .conexao::before { content: "●"; margin-right: 6px; color: #e05a4a; }
   .conexao.on::before { color: #3ccf7a; }
   .conteudo { max-width: 1200px; margin: 0 auto; padding: 20px; }
@@ -71,6 +74,7 @@
 
 <div id="tela-login" hidden>
   <section class="login">
+    <img src="/img/logo.png" alt="" width="96" height="98" style="display:block;margin:0 auto 12px">
     <h1>Central Bogotá</h1>
     <p class="nota">Entre com seu usuário da loja.</p>
     <form id="form-login">
@@ -84,7 +88,7 @@
 
 <div id="tela-central" hidden>
   <header class="central-topo">
-    <strong>Central Bogotá</strong>
+    <strong><img src="/img/logo-96.png" alt="">Central Bogotá</strong>
     <nav class="abas">
       <button type="button" class="ativa" data-aba="pedidos">Pedidos</button>
       <button type="button" data-aba="produtos">Produtos</button>

@@ -4,8 +4,12 @@
   --texto: #1a1a1a;
   --suave: #6b6b6b;
   --borda: #e6e3de;
-  --marca: #111111;
-  --destaque: #c8902e;
+  --marca: #003893;      /* azul Bogotá */
+  --marca-escura: #002569;
+  --amarelo: #fcd116;
+  --vermelho: #ce1126;
+  --preto: #111111;
+  --destaque: #fcd116;
   --ok: #1f8a4c;
   --erro: #c0392b;
   --raio: 14px;
@@ -20,16 +24,21 @@ button { cursor: pointer; }
 [hidden] { display: none !important; }
 
 .prototipo {
-  background: var(--destaque); color: #1a1a1a; text-align: center;
+  background: var(--preto); color: var(--amarelo); text-align: center;
   font-size: 13px; font-weight: 600; padding: 6px 12px;
 }
 
 /* Topo */
 .topo { position: sticky; top: 0; z-index: 10; background: var(--marca); color: #fff; padding: 12px 16px 0; }
 .topo-linha { display: flex; align-items: center; justify-content: space-between; max-width: 960px; margin: 0 auto; }
-.marca { display: flex; flex-direction: column; gap: 2px; }
-.marca strong { font-size: 20px; letter-spacing: .2px; }
-.status { background: none; border: 0; padding: 0; font-size: 13px; color: #bbb; text-align: left; }
+.marca { display: flex; align-items: center; gap: 12px; }
+.marca img { width: 56px; height: 57px; flex: none; }
+.marca-texto { display: flex; flex-direction: column; gap: 2px; }
+.marca strong {
+  font-size: 22px; font-weight: 900; font-style: italic; text-transform: uppercase; letter-spacing: .5px;
+  color: var(--amarelo); text-shadow: 2px 2px 0 var(--vermelho);
+}
+.status { background: none; border: 0; padding: 0; font-size: 13px; color: #d6def0; text-align: left; }
 .status.aberto::before { content: "●"; color: #3ccf7a; margin-right: 6px; }
 .status.fechado::before { content: "●"; color: #e05a4a; margin-right: 6px; }
 .btn-icone { background: none; border: 0; font-size: 20px; width: 40px; height: 40px; border-radius: 50%; }
@@ -45,14 +54,14 @@ button { cursor: pointer; }
 }
 .categorias::-webkit-scrollbar { display: none; }
 .categorias button {
-  flex: none; border: 1px solid #333; background: none; color: #ddd;
+  flex: none; border: 1px solid rgba(255,255,255,.25); background: none; color: #e8edf7;
   border-radius: 999px; padding: 6px 14px; font-size: 14px;
 }
-.categorias button.ativa { background: #fff; color: var(--marca); border-color: #fff; }
+.categorias button.ativa { background: var(--amarelo); color: var(--marca); border-color: var(--amarelo); font-weight: 600; }
 
 /* Catálogo */
 .catalogo { max-width: 960px; margin: 0 auto; padding: 8px 16px; }
-.secao h2 { font-size: 18px; margin: 24px 0 12px; scroll-margin-top: 170px; }
+.secao h2 { font-size: 18px; color: var(--marca); margin: 24px 0 12px; scroll-margin-top: 170px; }
 .grade { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 10px; }
 .produto {
   display: flex; gap: 12px; background: var(--cartao); border: 1px solid var(--borda);
@@ -73,7 +82,7 @@ button { cursor: pointer; }
   width: 32px; height: 32px; border-radius: 50%; border: 1px solid var(--borda);
   background: #fff; font-size: 18px; line-height: 1;
 }
-.qtd button.mais { background: var(--marca); color: #fff; border-color: var(--marca); }
+.qtd button.mais { background: var(--vermelho); color: #fff; border-color: var(--vermelho); }
 .qtd span { min-width: 20px; text-align: center; font-weight: 600; }
 .vazio { color: var(--suave); text-align: center; padding: 48px 0; }
 
@@ -81,7 +90,7 @@ button { cursor: pointer; }
 .sacola-barra {
   position: fixed; left: 50%; bottom: 16px; transform: translateX(-50%);
   width: min(560px, calc(100% - 32px)); display: flex; justify-content: space-between; align-items: center;
-  background: var(--marca); color: #fff; border: 0; border-radius: 999px; padding: 14px 22px;
+  background: var(--marca); color: #fff; border: 2px solid var(--amarelo); border-radius: 999px; padding: 14px 22px;
   box-shadow: 0 8px 24px rgba(0,0,0,.25); z-index: 20;
 }
 
@@ -128,7 +137,8 @@ button { cursor: pointer; }
 .btn-principal, .btn-secundario {
   border: 0; border-radius: 12px; padding: 14px 18px; font-weight: 600; width: 100%;
 }
-.btn-principal { background: var(--marca); color: #fff; }
+.btn-principal { background: var(--amarelo); color: var(--marca); font-weight: 700; }
+.btn-principal:hover { background: #ffdb3d; }
 .btn-secundario { background: #eee; }
 .ok {
   width: 56px; height: 56px; border-radius: 50%; background: var(--ok); color: #fff;
@@ -140,3 +150,6 @@ button { cursor: pointer; }
 
 .erro { color: var(--erro); background: #fbeceb; border-radius: 10px; padding: 10px 12px; margin: 0; font-size: 14px; }
 button:disabled { opacity: .6; cursor: wait; }
+
+#sacola-total { color: var(--amarelo); font-weight: 700; }
+.preco { color: var(--marca); }
