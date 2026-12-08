@@ -6,6 +6,8 @@ const { hashSenha } = require("./auth");
 
 // NUMERIC vem como texto por padrão; converte para número.
 types.setTypeParser(1700, (v) => (v === null ? null : Number(v)));
+// DATE vem como texto "AAAA-MM-DD" (sem conversão de fuso).
+types.setTypeParser(1082, (v) => v);
 
 const pool = new Pool({ connectionString: process.env.DATABASE_URL, max: 10 });
 

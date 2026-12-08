@@ -70,6 +70,7 @@
     const lista = await api("/admin/pedidos");
     pedidos = new Map(lista.map((p) => [p.numero, p]));
     renderPedidos();
+    await carregarOrcamentos();
     conectarEventos();
     carregarProdutos();
   }
@@ -134,9 +135,22 @@
     eventos.onopen = async () => {
       $("#conexao").classList.add("on");
       // Ressincroniza ao reconectar (pode ter perdido eventos)
-      try { const lista = await api("/admin/pedidos"); pedidos = new Map(lista.map((p) => [p.numero, p])); renderPedidos(); } catch { /* ignora */ }
+      try { const lista = await api("/admin/pedidos"); pedidos = new Map(lista.map((p) => [p.numero, p])); renderPedidos(); await carregarOrcamentos(); } catch { /* ignora */ }
     };
     eventos.onerror = () => $("#conexao").classList.remove("on");
+    eventos.addEventListener("orcamento", (ev) => {
+      const o = JSON.parse(ev.data);
+      const ehNovo = !orcamentos.has(o.numero);
+      orcamentos.set(o.numero, o);
+      if (ehNovo) {
+        orcNovos.add(o.numero);
+        setTimeout(() => orcNovos.delete(o.numero), 4000);
+        bip();
+      }
+      // Não redesenha enquanto alguém digita anotações (perderia o texto)
+      if (!ehNovo && document.activeElement && document.activeElement.closest("#orc-lista")) return;
+      renderOrcamentos();
+    });
     eventos.addEventListener("pedido", (ev) => {
       const p = JSON.parse(ev.data);
       const ehNovo = !pedidos.has(p.numero);
@@ -171,8 +185,66 @@
       $("#aba-pedidos").hidden = aba.dataset.aba !== "pedidos";
       $("#aba-produtos").hidden = aba.dataset.aba !== "produtos";
       $("#aba-egestor").hidden = aba.dataset.aba !== "egestor";
+      $("#aba-eventos").hidden = aba.dataset.aba !== "eventos";
       if (aba.dataset.aba === "egestor") carregarEgestor();
     }
+  });
+
+  // ------------------------------------------------- orçamentos de eventos
+  let orcamentos = new Map();
+  const orcNovos = new Set();
+  const STATUS_ORC = [["novo", "Novo"], ["contato", "Em contato"], ["enviado", "Orçamento enviado"], ["fechado", "Fechado ✓"], ["perdido", "Perdido"]];
+  const dataBR = (d) => { const [a, m, dia] = d.split("-"); return `${dia}/${m}/${a}`; };
+  const diaSemana = (d) => new Date(d + "T12:00:00").toLocaleDateString("pt-BR", { weekday: "short" });
+
+  async function carregarOrcamentos() {
+    const lista = await api("/admin/orcamentos");
+    orcamentos = new Map(lista.map((o) => [o.numero, o]));
+    renderOrcamentos();
+  }
+
+  function renderOrcamentos() {
+    const todos = [...orcamentos.values()];
+    const abertos = todos.filter((o) => ["novo", "contato", "enviado"].includes(o.status));
+    const novos = todos.filter((o) => o.status === "novo").length;
+    $("#eventos-novos").hidden = !novos;
+    $("#eventos-novos").textContent = novos;
+    $("#orc-resumo").innerHTML = [
+      ["Novos (responder)", novos], ["Em andamento", abertos.length],
+      ["Fechados (30 dias)", todos.filter((o) => o.status === "fechado").length],
+      ["Convidados em aberto", abertos.reduce((s, o) => s + o.convidados, 0)],
+    ].map(([t, v]) => `<div class="indicador"><span>${t}</span><strong>${v}</strong></div>`).join("");
+    const filtro = $("#orc-filtro").value;
+    const lista = todos.filter((o) => filtro === "abertos" ? abertos.includes(o) : !filtro || o.status === filtro)
+      .sort((a, b) => a.data_evento.localeCompare(b.data_evento) || a.numero - b.numero);
+    $("#orc-lista").innerHTML = lista.map((o) => {
+      const fone = String(o.telefone).replace(/\D/g, "").replace(/^55/, "");
+      const msg = encodeURIComponent(`Olá, ${o.nome.split(" ")[0]}! Aqui é da Bogotá Bebidas, sobre o orçamento #${o.numero} para o seu evento de ${dataBR(o.data_evento)}.`);
+      return `<div class="orc st-${o.status}${orcNovos.has(o.numero) ? " novo-chegou" : ""}">
+        <div class="orc-topo"><strong>#${o.numero} · ${esc(o.tipo_evento)}</strong><span class="orc-data">${diaSemana(o.data_evento)} ${dataBR(o.data_evento)}${o.horario ? " · " + esc(o.horario) : ""}</span></div>
+        <div>${esc(o.nome)} · ${esc(o.telefone)}${o.email ? " · " + esc(o.email) : ""}</div>
+        <div>📍 ${esc(o.local)} · 👥 ${o.convidados} convidados</div>
+        ${o.servicos.length ? `<div class="tags">${o.servicos.map((x) => `<span>${esc(x)}</span>`).join("")}</div>` : ""}
+        ${o.detalhes ? `<div><small>📝 ${esc(o.detalhes)}</small></div>` : ""}
+        <small class="nota">Recebido em ${new Date(o.criado_em).toLocaleString("pt-BR", { timeZone: "America/Sao_Paulo", dateStyle: "short", timeStyle: "short" })}</small>
+        <div class="linha">
+          <select data-orc="${o.numero}" data-campo="status" aria-label="Situação">${STATUS_ORC.map(([v, t]) => `<option value="${v}"${v === o.status ? " selected" : ""}>${t}</option>`).join("")}</select>
+          <a class="whats" href="https://wa.me/55${fone}?text=${msg}" target="_blank" rel="noopener">WhatsApp</a>
+        </div>
+        <textarea data-orc="${o.numero}" data-campo="anotacoes" rows="2" placeholder="Anotações internas (valores, combinados...)">${esc(o.anotacoes)}</textarea>
+      </div>`;
+    }).join("") || `<p class="nota">Nenhum orçamento ${filtro === "abertos" ? "em andamento" : "aqui"}.</p>`;
+  }
+
+  $("#orc-filtro").addEventListener("change", renderOrcamentos);
+  $("#orc-lista").addEventListener("change", async (ev) => {
+    const el = ev.target.closest("[data-orc]");
+    if (!el) return;
+    try {
+      const o = await api("/admin/orcamentos/" + el.dataset.orc, { method: "PATCH", body: JSON.stringify({ [el.dataset.campo]: el.value }) });
+      orcamentos.set(o.numero, o);
+      if (el.dataset.campo === "status") renderOrcamentos();
+    } catch (e) { alert(e.message); }
   });
 
   // ------------------------------------------------------------ produtos

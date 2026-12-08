@@ -67,6 +67,21 @@
   .alerta.atencao { background: #fff3dc; color: #8a5a00; }
   .alerta.info { background: #e7f2fa; color: #1d6fa5; }
   td.vazio-celula { color: #c88a1a; }
+  .contador { background: var(--vermelho); color: #fff; border-radius: 999px; font-size: 11px; padding: 1px 6px; margin-left: 4px; }
+  .orcamentos { display: grid; grid-template-columns: repeat(auto-fill, minmax(340px, 1fr)); gap: 12px; }
+  .orc { background: #fff; border: 1px solid var(--borda); border-radius: 14px; padding: 14px 16px; font-size: 14px; display: flex; flex-direction: column; gap: 6px; }
+  .orc.novo-chegou { animation: piscar 1.2s ease-in-out 3; }
+  .orc-topo { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
+  .orc-topo strong { font-size: 16px; }
+  .orc-data { font-weight: 700; color: var(--marca); }
+  .orc .tags span { display: inline-block; background: #eef2fa; color: var(--marca); border-radius: 6px; padding: 1px 7px; font-size: 12px; margin: 0 4px 4px 0; }
+  .orc select, .orc textarea { border: 1px solid var(--borda); border-radius: 8px; padding: 7px 9px; font-size: 14px; width: 100%; }
+  .orc .linha { display: flex; gap: 8px; align-items: center; }
+  .orc .whats { background: #1f8a4c; color: #fff; border-radius: 8px; padding: 7px 12px; text-decoration: none; font-weight: 600; white-space: nowrap; }
+  .st-novo { border-left: 4px solid var(--vermelho); }
+  .st-contato, .st-enviado { border-left: 4px solid var(--amarelo); }
+  .st-fechado { border-left: 4px solid #1f8a4c; }
+  .st-perdido { border-left: 4px solid #aaa; opacity: .7; }
   @media (max-width: 900px) { .colunas { grid-template-columns: repeat(4, 260px); } }
 </style>
 </head>
@@ -91,6 +106,7 @@
     <strong><img src="/img/logo-96.png" alt="">Central Bogotá</strong>
     <nav class="abas">
       <button type="button" class="ativa" data-aba="pedidos">Pedidos</button>
+      <button type="button" data-aba="eventos">Eventos <span id="eventos-novos" class="contador" hidden></span></button>
       <button type="button" data-aba="produtos">Produtos</button>
       <button type="button" data-aba="egestor">eGestor</button>
     </nav>
@@ -111,6 +127,20 @@
         <div class="indicador"><span>Em aberto</span><strong id="i-aberto">0</strong></div>
       </div>
       <div class="colunas" id="colunas"></div>
+    </section>
+
+    <section id="aba-eventos" hidden>
+      <div class="indicadores" id="orc-resumo"></div>
+      <div class="ferramentas">
+        <select id="orc-filtro">
+          <option value="abertos">Em andamento</option>
+          <option value="">Todos (últimos 30 dias)</option>
+          <option value="fechado">Fechados</option>
+          <option value="perdido">Perdidos</option>
+        </select>
+        <a href="/#orcamento" target="_blank" class="nota">Abrir o formulário que o cliente vê ↗</a>
+      </div>
+      <div class="orcamentos" id="orc-lista"></div>
     </section>
 
     <section id="aba-produtos" hidden>

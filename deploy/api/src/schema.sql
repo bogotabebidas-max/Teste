@@ -106,3 +106,26 @@ CREATE TABLE IF NOT EXISTS integracao_log (
   mensagem  TEXT NOT NULL DEFAULT ''
 );
 ALTER TABLE produtos ADD COLUMN IF NOT EXISTS egestor_codigo INT;
+
+-- Pedidos de orçamento para eventos
+CREATE TABLE IF NOT EXISTS orcamentos (
+  id             SERIAL PRIMARY KEY,
+  numero         INT NOT NULL UNIQUE,
+  status         TEXT NOT NULL DEFAULT 'novo'
+                 CHECK (status IN ('novo','contato','enviado','fechado','perdido')),
+  nome           TEXT NOT NULL,
+  telefone       TEXT NOT NULL,
+  email          TEXT NOT NULL DEFAULT '',
+  tipo_evento    TEXT NOT NULL,
+  data_evento    DATE NOT NULL,
+  horario        TEXT NOT NULL DEFAULT '',
+  local          TEXT NOT NULL,
+  convidados     INT NOT NULL CHECK (convidados > 0),
+  servicos       TEXT[] NOT NULL DEFAULT '{}',
+  detalhes       TEXT NOT NULL DEFAULT '',
+  anotacoes      TEXT NOT NULL DEFAULT '',   -- uso interno da loja
+  criado_em      TIMESTAMPTZ NOT NULL DEFAULT now(),
+  atualizado_em  TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+CREATE SEQUENCE IF NOT EXISTS orcamentos_numero START 101;
+CREATE INDEX IF NOT EXISTS orcamentos_status ON orcamentos (status);

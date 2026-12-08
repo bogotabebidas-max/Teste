@@ -67,6 +67,7 @@
   function renderCatalogo() {
     const termo = normal($("#busca").value.trim());
     $("#banner").hidden = Boolean(termo);
+    $("#eventos").hidden = Boolean(termo);
     const lista = termo
       ? produtos.filter((p) => normal(p.nome + " " + p.descricao + " " + p.categoria).includes(termo))
       : produtos;
@@ -177,6 +178,39 @@
     $("#campo-troco").hidden = f.pagamento.value !== "Dinheiro";
     renderSacola();
   }
+
+  // ---------- Orçamento de evento ----------
+  async function enviarOrcamento(ev) {
+    ev.preventDefault();
+    const f = ev.target;
+    const botao = f.querySelector("[type=submit]");
+    const erro = $("#orcamento-erro");
+    erro.hidden = true;
+    const dados = Object.fromEntries(new FormData(f).entries());
+    dados.servicos = [...f.querySelectorAll("[name=servicos]:checked")].map((c) => c.value);
+    dados.convidados = Number(dados.convidados);
+    botao.disabled = true;
+    botao.textContent = "Enviando...";
+    try {
+      const r = await fetch("/api/orcamentos", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(dados) });
+      const corpo = await r.json().catch(() => ({}));
+      if (!r.ok) throw new Error(corpo.erro || "Não foi possível enviar. Tente de novo.");
+      f.reset();
+      fechar($("#orcamento"));
+      $("#orc-numero").textContent = "#" + corpo.numero;
+      abrir($("#orcamento-ok"));
+    } catch (e) {
+      erro.textContent = e.message === "Failed to fetch" ? "Sem conexão. Tente de novo." : e.message;
+      erro.hidden = false;
+    } finally {
+      botao.disabled = false;
+      botao.textContent = "Enviar pedido de orçamento";
+    }
+  }
+  $("#form-orcamento").addEventListener("submit", enviarOrcamento);
+  // Data mínima = hoje
+  $("#form-orcamento").data_evento.min = new Date().toLocaleDateString("sv-SE", { timeZone: "America/Sao_Paulo" });
+  if (location.hash === "#orcamento") setTimeout(() => abrir($("#orcamento")), 0);
 
   // ---------- Modais ----------
   function abrir(el) { el.hidden = false; document.body.style.overflow = "hidden"; }

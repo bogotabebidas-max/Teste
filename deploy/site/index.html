@@ -22,7 +22,10 @@
         <button class="status" id="status" type="button" data-abrir="info"></button>
       </div>
     </div>
-    <button class="btn-icone" type="button" data-abrir="info" aria-label="Informações da loja">ⓘ</button>
+    <div class="topo-acoes">
+      <button class="btn-topo-evento" type="button" data-abrir="orcamento">🎉 Eventos</button>
+      <button class="btn-icone" type="button" data-abrir="info" aria-label="Informações da loja">ⓘ</button>
+    </div>
   </div>
   <label class="busca">
     <span aria-hidden="true">🔍</span>
@@ -40,7 +43,92 @@
   </div>
 </section>
 
+<section class="eventos" id="eventos">
+  <div class="eventos-topo">
+    <img class="eventos-lhama" src="/img/evento-lhama.webp" alt="Lhama piscando com um copo de chopp" width="400" height="799" loading="lazy">
+    <div class="eventos-chamada">
+      <span class="eventos-selo">Eventos</span>
+      <h2 class="titulo-destaque">Como a Bogo ajuda o teu evento?</h2>
+      <p>Aniversário, casamento, formatura, confraternização ou churrasco: a gente cuida das bebidas, sem estresse.</p>
+      <button class="btn-evento" type="button" data-abrir="orcamento">Pedir orçamento</button>
+    </div>
+  </div>
+  <div class="eventos-servicos">
+    <article>
+      <img src="/img/evento-chopp.webp" alt="Barris de chopp e chopeira da Bogotá Bebidas" width="300" height="219" loading="lazy">
+      <div>
+        <h3>Chopp de qualidade, gelado e sem estresse</h3>
+        <p>Nós cuidamos de tudo: entrega, instalação e retirada.</p>
+      </div>
+    </article>
+    <article>
+      <img src="/img/evento-freezer.webp" alt="Freezer com bebidas e fardos de cerveja" width="300" height="245" loading="lazy">
+      <div>
+        <h3>Aluguel de freezer e bebidas consignadas</h3>
+        <p>Máquinas de qualidade e grande variedade de rótulos. Você paga só o que consumir.</p>
+      </div>
+    </article>
+  </div>
+</section>
+
 <main id="catalogo" class="catalogo"></main>
+
+<!-- Orçamento de evento -->
+<div class="painel-lateral" id="orcamento" hidden>
+  <div class="painel-fundo" data-fechar></div>
+  <section class="painel-conteudo" role="dialog" aria-label="Pedir orçamento de evento">
+    <div class="painel-cabeca">
+      <h2>Orçamento para evento</h2>
+      <button class="btn-icone" type="button" data-fechar aria-label="Fechar">✕</button>
+    </div>
+    <p class="nota">Conte como vai ser o evento. A equipe da Bogotá responde pelo WhatsApp com o orçamento.</p>
+    <form id="form-orcamento" class="checkout">
+      <h3>Seus dados</h3>
+      <label>Nome<input name="nome" required autocomplete="name"></label>
+      <div class="duas">
+        <label>WhatsApp<input name="telefone" required inputmode="tel" autocomplete="tel" placeholder="(55) 9 0000-0000"></label>
+        <label>E-mail (opcional)<input name="email" type="email" autocomplete="email"></label>
+      </div>
+      <h3>O evento</h3>
+      <label>Tipo de evento
+        <select name="tipo_evento" required>
+          <option value="">Escolha...</option>
+          <option>Aniversário</option><option>Casamento</option><option>Formatura</option>
+          <option>Confraternização de empresa</option><option>Festa</option><option>Churrasco</option><option>Outro</option>
+        </select>
+      </label>
+      <div class="duas">
+        <label>Data<input name="data_evento" type="date" required></label>
+        <label>Horário (opcional)<input name="horario" type="time"></label>
+      </div>
+      <div class="duas">
+        <label>Nº de convidados<input name="convidados" type="number" min="1" max="100000" inputmode="numeric" required></label>
+        <label>Local / bairro<input name="local" required placeholder="Ex.: Salão do condomínio, Camobi"></label>
+      </div>
+      <h3>O que você precisa?</h3>
+      <div class="opcoes-lista">
+        <label><input type="checkbox" name="servicos" value="Chopp com chopeira"> Chopp com chopeira</label>
+        <label><input type="checkbox" name="servicos" value="Aluguel de freezer"> Aluguel de freezer</label>
+        <label><input type="checkbox" name="servicos" value="Bebidas consignadas"> Bebidas consignadas</label>
+        <label><input type="checkbox" name="servicos" value="Gelo"> Gelo</label>
+        <label><input type="checkbox" name="servicos" value="Entrega e retirada"> Entrega e retirada</label>
+      </div>
+      <label>Detalhes (opcional)<textarea name="detalhes" rows="3" placeholder="Bebidas preferidas, marcas, quantidade de chopp, se tem energia no local..."></textarea></label>
+      <p class="erro" id="orcamento-erro" role="alert" hidden></p>
+      <button class="btn-principal" type="submit">Enviar pedido de orçamento</button>
+    </form>
+  </section>
+</div>
+
+<div class="modal" id="orcamento-ok" hidden>
+  <div class="painel-fundo" data-fechar></div>
+  <section class="modal-conteudo" role="dialog" aria-label="Orçamento enviado">
+    <div class="ok">✓</div>
+    <h2 class="titulo-destaque pequeno">Gostou? A gente também!</h2>
+    <p>Recebemos seu pedido de orçamento <strong id="orc-numero"></strong>. Em breve a equipe da Bogotá chama você no WhatsApp.</p>
+    <button class="btn-principal" type="button" data-fechar>Voltar para a loja</button>
+  </section>
+</div>
 
 <button class="sacola-barra" id="sacola-barra" type="button" hidden>
   <span><span id="sacola-qtd">0</span> itens</span>

@@ -1,3 +1,9 @@
+@font-face {
+  font-family: "Anton";
+  src: url("/fontes/anton.woff2") format("woff2");
+  font-weight: 400;
+  font-display: swap;
+}
 :root {
   --fundo: #f6f5f3;
   --cartao: #ffffff;
@@ -178,4 +184,71 @@ button:disabled { opacity: .6; cursor: wait; }
   .banner-selo { font-size: 10px; }
   .banner h1 { font-size: 18px; }
   .banner p { display: none; }
+}
+
+/* Títulos no estilo dos posts: letras altas, brancas, com contorno vermelho */
+.titulo-destaque {
+  font-family: "Anton", Impact, "Arial Narrow", sans-serif; font-weight: 400; text-transform: uppercase;
+  color: #fff; letter-spacing: .5px; line-height: 1.02; margin: 0;
+  -webkit-text-stroke: 0; paint-order: stroke fill;
+  text-shadow:
+    3px 0 0 var(--vermelho), -3px 0 0 var(--vermelho), 0 3px 0 var(--vermelho), 0 -3px 0 var(--vermelho),
+    2px 2px 0 var(--vermelho), -2px -2px 0 var(--vermelho), 2px -2px 0 var(--vermelho), -2px 2px 0 var(--vermelho),
+    5px 5px 0 rgba(0,0,0,.18);
+}
+.titulo-destaque.pequeno { font-size: 26px; margin-bottom: 8px; }
+.banner h1 { font-family: "Anton", Impact, sans-serif; font-weight: 400; font-style: normal; letter-spacing: .5px; font-size: 32px; }
+
+.topo-acoes { display: flex; align-items: center; gap: 4px; }
+.btn-topo-evento {
+  background: var(--amarelo); color: var(--marca); border: 0; border-radius: 999px;
+  padding: 7px 12px; font-weight: 700; font-size: 13px;
+}
+
+/* Bloco de eventos */
+.eventos {
+  max-width: 928px; margin: 16px auto 0; border-radius: 18px; overflow: hidden;
+  background: var(--amarelo) repeating-linear-gradient(45deg, rgba(255,255,255,.06) 0 2px, transparent 2px 6px);
+  box-shadow: 0 6px 18px rgba(0,0,0,.08);
+}
+.eventos-topo { display: flex; align-items: flex-end; }
+.eventos-lhama { width: 230px; height: auto; flex: none; display: block; align-self: flex-end; }
+.eventos-chamada { padding: 28px 28px 28px 16px; display: flex; flex-direction: column; gap: 12px; align-self: center; }
+.eventos-chamada .titulo-destaque { font-size: 44px; }
+.eventos-chamada p { margin: 0; color: #2a2a2a; font-size: 16px; font-weight: 500; }
+.eventos-selo {
+  align-self: flex-start; background: var(--vermelho); color: #fff; font-family: "Anton", Impact, sans-serif;
+  text-transform: uppercase; letter-spacing: 1px; border-radius: 6px; padding: 3px 10px; font-size: 14px;
+}
+.btn-evento {
+  align-self: flex-start; border: 0; border-radius: 12px; padding: 14px 26px; cursor: pointer;
+  background: var(--marca); color: #fff; font-family: "Anton", Impact, sans-serif; font-size: 20px;
+  text-transform: uppercase; letter-spacing: 1px; box-shadow: 0 4px 0 var(--marca-escura);
+}
+.btn-evento:active { transform: translateY(2px); box-shadow: 0 2px 0 var(--marca-escura); }
+.eventos-servicos { display: grid; grid-template-columns: 1fr 1fr; gap: 0; background: var(--vermelho); }
+.eventos-servicos article { display: flex; gap: 14px; align-items: center; padding: 16px 18px; color: #fff; }
+.eventos-servicos article + article { border-left: 1px solid rgba(255,255,255,.2); }
+.eventos-servicos img { width: 104px; height: 80px; object-fit: cover; border-radius: 12px; flex: none; background: #fff; border: 3px solid var(--marca); }
+.eventos-servicos h3 { margin: 0 0 4px; font-family: "Anton", Impact, sans-serif; font-weight: 400; text-transform: uppercase; font-size: 18px; letter-spacing: .4px; line-height: 1.1; }
+.eventos-servicos p { margin: 0; font-size: 14px; color: #ffe9ec; }
+.opcoes-lista { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.opcoes-lista label {
+  flex-direction: row !important; align-items: center; gap: 8px !important; color: var(--texto) !important;
+  border: 1px solid var(--borda); border-radius: 10px; padding: 10px 12px; background: #fff;
+}
+@media (max-width: 960px) { .eventos { margin: 16px 16px 0; } }
+@media (max-width: 640px) {
+  .eventos-lhama { width: 118px; }
+  .eventos-chamada { padding: 16px 14px 16px 0; gap: 8px; }
+  .eventos-chamada .titulo-destaque { font-size: 26px; }
+  .eventos-chamada p { display: none; }
+  .btn-evento { font-size: 16px; padding: 10px 16px; }
+  .eventos-servicos { grid-template-columns: 1fr; }
+  .eventos-servicos article + article { border-left: 0; border-top: 1px solid rgba(255,255,255,.2); }
+  .eventos-servicos img { width: 78px; height: 60px; }
+  .eventos-servicos h3 { font-size: 16px; }
+  .eventos-servicos p { font-size: 13px; }
+  .opcoes-lista { grid-template-columns: 1fr; }
+  .marca strong { font-size: 18px; }
 }

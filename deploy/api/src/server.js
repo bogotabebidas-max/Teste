@@ -285,6 +285,68 @@ rota("PATCH", "/api/admin/produtos/:id", async (req, res, p) => {
   responder(res, 200, { ok: true });
 });
 
+// ------------------------------------------------------- orçamentos de eventos
+
+const TIPOS_EVENTO = ["Aniversário", "Casamento", "Formatura", "Confraternização de empresa", "Festa", "Churrasco", "Outro"];
+const SERVICOS_EVENTO = ["Chopp com chopeira", "Aluguel de freezer", "Bebidas consignadas", "Gelo", "Entrega e retirada"];
+const STATUS_ORC = ["novo", "contato", "enviado", "fechado", "perdido"];
+const limiteOrcamentos = limitador(5, 60 * 60 * 1000);
+
+rota("POST", "/api/orcamentos", async (req, res) => {
+  limiteOrcamentos(ipDe(req));
+  const b = await lerJson(req, 16 * 1024);
+  const nome = texto(b.nome, 80, true, "nome");
+  const telefone = texto(b.telefone, 30, true, "WhatsApp");
+  const dig = telefone.replace(/\D/g, "");
+  if (dig.length < 10 || dig.length > 13) throw new ErroHttp(400, "Informe um WhatsApp válido, com DDD.");
+  const email = texto(b.email, 120, false, "e-mail");
+  if (email && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) throw new ErroHttp(400, "E-mail inválido.");
+  const tipo = TIPOS_EVENTO.includes(b.tipo_evento) ? b.tipo_evento : null;
+  if (!tipo) throw new ErroHttp(400, "Escolha o tipo de evento.");
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(String(b.data_evento || ""))) throw new ErroHttp(400, "Informe a data do evento.");
+  const hojeSP = new Date().toLocaleDateString("sv-SE", { timeZone: "America/Sao_Paulo" });
+  if (b.data_evento < hojeSP) throw new ErroHttp(400, "A data do evento já passou.");
+  const horario = texto(b.horario, 20, false, "horário");
+  const local = texto(b.local, 160, true, "local / bairro");
+  const convidados = Number(b.convidados);
+  if (!Number.isInteger(convidados) || convidados < 1 || convidados > 100000) throw new ErroHttp(400, "Informe o número de convidados.");
+  const servicos = (Array.isArray(b.servicos) ? b.servicos : []).filter((s) => SERVICOS_EVENTO.includes(s));
+  const detalhes = texto(b.detalhes, 1000, false, "detalhes");
+  const { rows } = await pool.query(
+    `INSERT INTO orcamentos (numero, nome, telefone, email, tipo_evento, data_evento, horario, local, convidados, servicos, detalhes)
+     VALUES (nextval('orcamentos_numero'), $1,$2,$3,$4,$5,$6,$7,$8,$9,$10) RETURNING *`,
+    [nome, telefone, email, tipo, b.data_evento, horario, local, convidados, servicos, detalhes]);
+  transmitir("orcamento", rows[0]);
+  responder(res, 201, { numero: rows[0].numero });
+});
+
+rota("GET", "/api/admin/orcamentos", async (req, res) => {
+  await exigirUsuario(req);
+  const { rows } = await pool.query(
+    `SELECT * FROM orcamentos
+     WHERE status IN ('novo','contato','enviado') OR atualizado_em > now() - interval '30 days'
+     ORDER BY CASE WHEN status IN ('novo','contato','enviado') THEN 0 ELSE 1 END, data_evento, numero`);
+  responder(res, 200, rows);
+});
+
+rota("PATCH", "/api/admin/orcamentos/:numero", async (req, res, p) => {
+  await exigirUsuario(req);
+  const b = await lerJson(req, 8192);
+  const campos = [], valores = [];
+  if (b.status !== undefined) {
+    if (!STATUS_ORC.includes(b.status)) throw new ErroHttp(400, "Status inválido.");
+    valores.push(b.status); campos.push(`status = $${valores.length}`);
+  }
+  if (b.anotacoes !== undefined) { valores.push(texto(b.anotacoes, 2000, false, "anotações")); campos.push(`anotacoes = $${valores.length}`); }
+  if (!campos.length) throw new ErroHttp(400, "Nada para alterar.");
+  valores.push(Number(p.numero));
+  const { rows } = await pool.query(
+    `UPDATE orcamentos SET ${campos.join(", ")}, atualizado_em = now() WHERE numero = $${valores.length} RETURNING *`, valores);
+  if (!rows[0]) throw new ErroHttp(404, "Orçamento não encontrado.");
+  transmitir("orcamento", rows[0]);
+  responder(res, 200, rows[0]);
+});
+
 // Integração eGestor
 rota("GET", "/api/admin/egestor/status", async (req, res) => {
   await exigirUsuario(req);
