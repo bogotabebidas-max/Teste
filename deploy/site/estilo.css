@@ -274,3 +274,25 @@ button:disabled { opacity: .6; cursor: wait; }
 .conf-pix-copia { display: flex; gap: 6px; width: 100%; }
 .conf-pix-copia input { flex: 1; min-width: 0; border: 1px solid var(--borda); border-radius: 10px; padding: 9px 10px; font-size: 13px; background: #faf9f7; }
 .conf-pix-copia button { border: 0; border-radius: 10px; padding: 9px 14px; background: var(--marca); color: #fff; font-weight: 700; }
+
+/* Endereço: localização atual e CEP primeiro */
+#campos-endereco { display: flex; flex-direction: column; gap: 10px; }
+#campos-endereco[hidden] { display: none; }
+.botao-local {
+  display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%;
+  border: 1px solid var(--marca); border-radius: 10px; padding: 11px 12px;
+  background: #eef3fb; color: var(--marca); font-weight: 600; font-size: 15px;
+}
+.botao-local svg { width: 20px; height: 20px; fill: currentColor; flex: none; }
+.botao-local:disabled { opacity: .7; cursor: progress; }
+.linha-cep { display: flex; align-items: flex-end; gap: 12px; }
+.linha-cep label { flex: 0 1 170px; }
+.linha-cep a { color: var(--marca); font-size: 13px; padding-bottom: 12px; }
+.linha-numero { display: grid; grid-template-columns: 110px 1fr; gap: 10px; }
+.nota-endereco { margin: -2px 0 0; font-size: 13px; color: var(--suave); }
+.nota-endereco.ok-endereco { color: var(--ok); }
+.nota-endereco.alerta { color: #8a5a00; background: #fff3dc; border-radius: 8px; padding: 8px 10px; }
+.campo-preenchido { animation: preenchido 1.2s ease-out; }
+@keyframes preenchido { from { background: #fff6c2; } to { background: #fff; } }
+.linha-cep label, .linha-numero label { min-width: 0; }
+.linha-cep input, .linha-numero input { width: 100%; min-width: 0; box-sizing: border-box; }

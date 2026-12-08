@@ -9,6 +9,7 @@ const relatorios = require("./relatorios");
 const entrega = require("./entrega");
 const horario = require("./horario");
 const pix = require("./pix");
+const geo = require("./geo");
 
 const PORTA = Number(process.env.PORT || 3000);
 const STATUS = ["novo", "preparo", "saiu", "entregue", "cancelado"];
@@ -63,6 +64,7 @@ function limitador(max, janelaMs) {
 }
 const limitePedidos = limitador(15, 10 * 60 * 1000);
 const limiteLogin = limitador(10, 15 * 60 * 1000);
+const limiteGeo = limitador(40, 10 * 60 * 1000);
 
 // ------------------------------------------------------------ tempo real (SSE)
 
@@ -145,6 +147,19 @@ rota("GET", "/api/entrega", async (req, res) => {
   responder(res, 200, await entrega.publico());
 });
 
+// Endereço pelo CEP ou pela localização do celular (preenche o checkout)
+async function comGeo(fn) {
+  try { return await fn(); } catch (e) { throw e.status ? new ErroHttp(e.status, e.message) : e; }
+}
+rota("GET", "/api/endereco/cep/:cep", async (req, res, p) => {
+  limiteGeo(ipDe(req));
+  responder(res, 200, await comGeo(() => geo.porCep(p.cep)));
+});
+rota("GET", "/api/endereco/local", async (req, res, p, url) => {
+  limiteGeo(ipDe(req));
+  responder(res, 200, await comGeo(() => geo.porLocal(url.searchParams.get("lat"), url.searchParams.get("lng"))));
+});
+
 // Novo pedido (cliente)
 rota("POST", "/api/pedidos", async (req, res) => {
   limitePedidos(ipDe(req));
@@ -173,6 +188,11 @@ rota("POST", "/api/pedidos", async (req, res) => {
     }
   }
   const complemento = texto(b.complemento, 80, false, "complemento");
+  const cepDig = tipo === "entrega" ? String(b.cep || "").replace(/\D/g, "") : "";
+  const cep = cepDig.length === 8 ? cepDig.slice(0, 5) + "-" + cepDig.slice(5) : "";
+  const lat = Number(b.lat), lng = Number(b.lng);
+  const temLocal = tipo === "entrega" && b.lat !== "" && b.lng !== "" && Number.isFinite(lat) && Number.isFinite(lng)
+    && Math.abs(lat) <= 90 && Math.abs(lng) <= 180 && !(lat === 0 && lng === 0);
   const pagamento = PAGAMENTOS.includes(b.pagamento) ? b.pagamento : null;
   if (!pagamento) throw new ErroHttp(400, "Escolha a forma de pagamento.");
   const troco = pagamento === "Dinheiro" ? texto(b.troco, 20, false, "troco") : "";
@@ -212,10 +232,10 @@ rota("POST", "/api/pedidos", async (req, res) => {
     await cliente.query("BEGIN");
     const { rows } = await cliente.query(
       `INSERT INTO pedidos (numero, token, tipo, cliente_nome, cliente_fone, endereco, bairro, complemento,
-                            pagamento, troco, obs, subtotal, taxa_entrega, total, area_id, taxa_a_combinar)
-       VALUES (nextval('pedidos_numero'), $1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15) RETURNING id, numero, token`,
+                            pagamento, troco, obs, subtotal, taxa_entrega, total, area_id, taxa_a_combinar, cep, lat, lng)
+       VALUES (nextval('pedidos_numero'), $1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18) RETURNING id, numero, token`,
       [auth.novoToken(), tipo, nome, fone, endereco, bairro, complemento, pagamento, troco, obs, subtotal, taxa,
-       total, area ? area.id : null, aCombinar]);
+       total, area ? area.id : null, aCombinar, cep, temLocal ? lat : null, temLocal ? lng : null]);
     pedido = rows[0];
     if (cfgPix) {
       cobranca = await pix.gerar(cfgPix, { numero: pedido.numero, total });

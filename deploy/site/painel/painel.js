@@ -81,9 +81,15 @@
   }
 
   // ------------------------------------------------------------- pedidos
+  // Mapa para o entregador: ponto exato do celular, se o cliente mandou; senão, o endereço
+  function linkMapa(p) {
+    const q = p.lat != null ? `${p.lat},${p.lng}` : `${p.endereco}, ${p.bairro}, Santa Maria - RS${p.cep ? ", " + p.cep : ""}`;
+    return "https://www.google.com/maps/search/?api=1&query=" + encodeURIComponent(q);
+  }
   function cartaoPedido(p, etapa) {
     const end = p.tipo === "entrega"
-      ? `${esc(p.endereco)}, ${esc(p.bairro)}${p.complemento ? " · " + esc(p.complemento) : ""}`
+      ? `${esc(p.endereco)}, ${esc(p.bairro)}${p.complemento ? " · " + esc(p.complemento) : ""}${p.cep ? " · CEP " + esc(p.cep) : ""}
+         <a class="link-mapa" href="${linkMapa(p)}" target="_blank" rel="noopener">${p.lat != null ? "abrir no mapa (localização do cliente)" : "abrir no mapa"}</a>`
       : "Retirada na loja";
     let proxima = etapa.proxima ? { para: etapa.proxima, texto: etapa.acao } : null;
     if (p.tipo === "retirada" && etapa.proxima === "saiu") proxima = { para: "entregue", texto: "Retirado" };

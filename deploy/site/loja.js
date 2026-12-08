@@ -222,6 +222,7 @@
     return fetch("/api/entrega").then((r) => r.json()).then((dados) => {
       entrega = dados;
       montarBairros();
+      preencherCliente();
       atualizarFormulario();
     }).catch(() => {
       $("#checkout").area.innerHTML = `<option value="">Não foi possível carregar os bairros</option>`;
@@ -230,6 +231,131 @@
   function atualizarTudo() {
     renderCatalogo();
     renderSacola();
+  }
+
+  // ---------- Endereço: CEP, localização atual e dados lembrados ----------
+  const CHAVE_CLIENTE = "bogota_cliente";
+  const CAMPOS_LEMBRADOS = ["nome", "telefone", "cep", "rua", "numero", "complemento", "area", "bairro"];
+  const soDigitos = (v) => String(v || "").replace(/\D/g, "");
+
+  function notaEndereco(texto, tipo) {
+    const n = $("#nota-endereco");
+    n.textContent = texto || "";
+    n.className = "nota-endereco" + (tipo ? " " + tipo : "");
+    n.hidden = !texto;
+  }
+  function preencherCampo(campo, valor) {
+    if (!valor) return;
+    campo.value = valor;
+    campo.classList.remove("campo-preenchido");
+    void campo.offsetWidth; // reinicia o destaque
+    campo.classList.add("campo-preenchido");
+  }
+  // Aplica o que veio do CEP ou da localização. Devolve o texto da nota.
+  function aplicarEndereco(d, { sobrescrever }) {
+    const f = $("#checkout");
+    if (d.cep) preencherCampo(f.cep, d.cep);
+    if (d.rua && (sobrescrever || !f.rua.value.trim())) preencherCampo(f.rua, d.rua);
+    if (d.numero && (sobrescrever || !f.numero.value.trim())) preencherCampo(f.numero, d.numero);
+    // Sem bairro reconhecido: não deixa valendo a taxa de um CEP anterior
+    if (!(d.areaId && [...f.area.options].some((o) => o.value === String(d.areaId))) && f.area.value !== "outra") {
+      f.area.value = "";
+      atualizarFormulario();
+    }
+    const foraDaCidade = d.cidade && soDigitos(d.cep).length === 8 && !/^santa maria$/i.test(d.cidade.normalize("NFD").replace(/[\u0300-\u036f]/g, ""));
+    if (foraDaCidade) {
+      return [`Esse endereço é de ${d.cidade}${d.uf ? "/" + d.uf : ""}. Entregamos só em Santa Maria.`, "alerta"];
+    }
+    const temOpcao = d.areaId && [...f.area.options].some((o) => o.value === String(d.areaId));
+    if (temOpcao) {
+      f.area.value = String(d.areaId);
+      f.area.classList.remove("campo-preenchido"); void f.area.offsetWidth; f.area.classList.add("campo-preenchido");
+      atualizarFormulario();
+      return [`Bairro ${d.areaNome}: entrega ${brl(entregaEscolhida().taxa)}.`, "ok-endereco"];
+    }
+    if (d.bairro) {
+      if (f.area.value === "outra") preencherCampo(f.bairro, d.bairro);
+      return [`Não achamos "${d.bairro}" na nossa lista. Escolha o bairro abaixo.`, "alerta"];
+    }
+    return ["", ""];
+  }
+
+  let cepConsultado = "";
+  async function consultarCep() {
+    const f = $("#checkout");
+    const dig = soDigitos(f.cep.value).slice(0, 8);
+    f.cep.value = dig.length > 5 ? dig.slice(0, 5) + "-" + dig.slice(5) : dig;
+    if (dig.length !== 8) { cepConsultado = ""; return; }
+    if (dig === cepConsultado) return;
+    cepConsultado = dig;
+    // CEP digitado à mão: a localização anterior pode não valer mais
+    f.lat.value = ""; f.lng.value = "";
+    notaEndereco("Buscando o CEP...");
+    try {
+      const r = await fetch("/api/endereco/cep/" + dig);
+      const d = await r.json().catch(() => ({}));
+      if (soDigitos(f.cep.value) !== dig) return; // mudou enquanto buscava
+      if (!r.ok) { notaEndereco(d.erro || "Não deu para consultar o CEP. Preencha o endereço.", "alerta"); return; }
+      // CEP geral da cidade não traz rua: não apaga o que o cliente digitou
+      notaEndereco(...aplicarEndereco(d, { sobrescrever: Boolean(d.rua) }));
+      (f.rua.value.trim() ? f.numero : f.rua).focus();
+    } catch {
+      notaEndereco("Sem conexão para buscar o CEP. Preencha o endereço.", "alerta");
+    }
+  }
+
+  function erroLocalizacao(e) {
+    if (e && e.code === 1) return "Você não liberou a localização. Tudo bem: preencha pelo CEP.";
+    if (e && e.code === 3) return "A localização demorou demais. Tente de novo ou preencha pelo CEP.";
+    return "Não conseguimos pegar a localização. Preencha pelo CEP.";
+  }
+  async function usarLocalizacao() {
+    const f = $("#checkout");
+    const botao = $("#usar-local");
+    const rotulo = botao.querySelector("span");
+    botao.disabled = true;
+    rotulo.textContent = "Buscando sua localização...";
+    notaEndereco("");
+    try {
+      const pos = await new Promise((ok, falha) => navigator.geolocation.getCurrentPosition(ok, falha,
+        { enableHighAccuracy: true, timeout: 15000, maximumAge: 60000 }));
+      const { latitude: lat, longitude: lng, accuracy } = pos.coords;
+      const r = await fetch(`/api/endereco/local?lat=${lat.toFixed(6)}&lng=${lng.toFixed(6)}`);
+      const d = await r.json().catch(() => ({}));
+      f.lat.value = lat.toFixed(6);
+      f.lng.value = lng.toFixed(6);
+      if (!r.ok) { notaEndereco((d.erro || "Não achamos o endereço.") + " A localização vai junto para o entregador.", "alerta"); return; }
+      cepConsultado = soDigitos(d.cep);
+      const [texto, tipo] = aplicarEndereco(d, { sobrescrever: true });
+      const impreciso = accuracy > 150 ? " A localização veio pouco precisa: confira a rua." : "";
+      notaEndereco(`📍 ${d.rua}${d.numero ? ", " + d.numero : ""}. ${texto} Confira o número.${impreciso}`.replace(/\s+/g, " "), tipo === "alerta" || impreciso ? "alerta" : "ok-endereco");
+      f.numero.focus();
+      if (d.numero) f.numero.select();
+    } catch (e) {
+      notaEndereco(erroLocalizacao(e), "alerta");
+    } finally {
+      botao.disabled = false;
+      rotulo.textContent = "Usar minha localização atual";
+    }
+  }
+
+  // Lembra os dados neste aparelho para o próximo pedido
+  function lembrarCliente(f) {
+    const dados = {};
+    for (const c of CAMPOS_LEMBRADOS) dados[c] = f[c].value;
+    salvar(CHAVE_CLIENTE, dados);
+  }
+  function preencherCliente() {
+    const f = $("#checkout");
+    const d = carregar(CHAVE_CLIENTE, null);
+    if (!d) return;
+    for (const c of CAMPOS_LEMBRADOS) {
+      if (!d[c] || f[c].value) continue;
+      if (c === "area" && ![...f.area.options].some((o) => o.value === d.area)) continue;
+      f[c].value = d[c];
+    }
+    cepConsultado = soDigitos(f.cep.value);
+    atualizarFormulario();
   }
 
   // ---------- Checkout ----------
@@ -246,6 +372,8 @@
     let numero, resposta;
     try {
       const dados = Object.fromEntries(new FormData(f).entries());
+      if (dados.tipo === "entrega") dados.endereco = `${dados.rua.trim()}, ${dados.numero.trim()}`;
+      delete dados.rua; delete dados.numero;
       const r = await fetch("/api/pedidos", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -269,7 +397,10 @@
     }
     sacola = {};
     salvar(CHAVE_SACOLA, sacola);
+    lembrarCliente(f);
     f.reset();
+    notaEndereco("");
+    preencherCliente();
     atualizarFormulario();
     atualizarTudo();
     fechar($("#sacola"));
@@ -281,7 +412,8 @@
     const f = $("#checkout");
     const entrega = f.tipo.value === "entrega";
     $("#campos-endereco").hidden = !entrega;
-    f.endereco.required = entrega;
+    f.rua.required = entrega;
+    f.numero.required = entrega;
     f.area.required = entrega;
     const outro = entrega && f.area.value === "outra";
     $("#campo-outro-bairro").hidden = !outro;
@@ -359,6 +491,13 @@
   $("#busca").addEventListener("input", renderCatalogo);
   $("#checkout").addEventListener("change", atualizarFormulario);
   $("#checkout").addEventListener("submit", enviarPedido);
+  $("#checkout").cep.addEventListener("input", consultarCep);
+  // Rua mudada à mão: a localização do celular deixa de valer
+  $("#checkout").rua.addEventListener("input", () => { $("#checkout").lat.value = ""; $("#checkout").lng.value = ""; });
+  if (window.isSecureContext && "geolocation" in navigator) {
+    $("#usar-local").hidden = false;
+    $("#usar-local").addEventListener("click", usarLocalizacao);
+  }
 
   // Destaca a categoria visível
   const observador = new IntersectionObserver((entradas) => {

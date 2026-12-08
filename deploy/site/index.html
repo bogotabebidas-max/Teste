@@ -179,7 +179,21 @@
       <label>Nome<input name="nome" required autocomplete="name"></label>
       <label>WhatsApp<input name="telefone" required inputmode="tel" autocomplete="tel" placeholder="(55) 9 0000-0000"></label>
       <div id="campos-endereco">
-        <label>Endereço<input name="endereco" required autocomplete="street-address" placeholder="Rua, número"></label>
+        <button type="button" class="botao-local" id="usar-local" hidden>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2a7 7 0 0 0-7 7c0 5.25 7 13 7 13s7-7.75 7-13a7 7 0 0 0-7-7zm0 9.5A2.5 2.5 0 1 1 12 6.5a2.5 2.5 0 0 1 0 5z"/></svg>
+          <span>Usar minha localização atual</span>
+        </button>
+        <div class="linha-cep">
+          <label>CEP<input name="cep" inputmode="numeric" autocomplete="postal-code" placeholder="00000-000" maxlength="9"></label>
+          <a href="https://buscacepinter.correios.com.br/app/endereco/index.php" target="_blank" rel="noopener">Não sei meu CEP</a>
+        </div>
+        <p class="nota-endereco" id="nota-endereco" role="status" hidden></p>
+        <label>Rua<input name="rua" required autocomplete="address-line1" placeholder="Nome da rua ou avenida"></label>
+        <div class="linha-numero">
+          <label>Número<input name="numero" required inputmode="numeric" autocomplete="address-line2" placeholder="Nº ou s/n"></label>
+          <label>Complemento<input name="complemento" placeholder="Apto, bloco, referência..."></label>
+        </div>
+        <input type="hidden" name="lat"><input type="hidden" name="lng">
         <label>Bairro
           <select name="area" required>
             <option value="">Carregando bairros...</option>
@@ -187,7 +201,6 @@
         </label>
         <label id="campo-outro-bairro" hidden>Qual o seu bairro?<input name="bairro" placeholder="Nome do bairro"></label>
         <p class="nota-entrega" id="nota-entrega" hidden></p>
-        <label>Complemento<input name="complemento" placeholder="Apto, bloco, ponto de referência..."></label>
       </div>
       <h3>Pagamento</h3>
       <select name="pagamento" required>
