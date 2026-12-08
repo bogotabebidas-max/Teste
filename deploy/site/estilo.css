@@ -264,3 +264,13 @@ button:disabled { opacity: .6; cursor: wait; }
 .aviso-fechado strong { display: block; font-size: 15px; }
 .aviso-fechado-checkout { margin: 0; background: #fbeceb; color: var(--erro); border-radius: 10px; padding: 10px 12px; font-size: 14px; }
 .checkout .btn-principal:disabled { background: #b9b5ae; cursor: not-allowed; }
+
+/* Pix online na confirmação */
+.conf-pix { display: flex; flex-direction: column; align-items: center; gap: 8px; }
+.conf-pix-status { margin: 0; font-size: 16px; }
+.conf-pix-status.pago { color: var(--ok); font-weight: 700; font-size: 18px; }
+.conf-pix-qr { background: #fff; padding: 8px; border-radius: 12px; border: 1px solid var(--borda); line-height: 0; }
+.conf-pix-qr svg { width: 220px; height: 220px; display: block; }
+.conf-pix-copia { display: flex; gap: 6px; width: 100%; }
+.conf-pix-copia input { flex: 1; min-width: 0; border: 1px solid var(--borda); border-radius: 10px; padding: 9px 10px; font-size: 13px; background: #faf9f7; }
+.conf-pix-copia button { border: 0; border-radius: 10px; padding: 9px 14px; background: var(--marca); color: #fff; font-weight: 700; }

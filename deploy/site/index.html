@@ -189,9 +189,10 @@
         <p class="nota-entrega" id="nota-entrega" hidden></p>
         <label>Complemento<input name="complemento" placeholder="Apto, bloco, ponto de referência..."></label>
       </div>
-      <h3>Pagamento na entrega</h3>
+      <h3>Pagamento</h3>
       <select name="pagamento" required>
-        <option value="Pix">Pix</option>
+        <option value="Pix online" id="opcao-pix-online" hidden disabled>Pix agora (QR Code na tela)</option>
+        <option value="Pix" selected>Pix na entrega</option>
         <option value="Dinheiro">Dinheiro</option>
         <option value="Crédito">Cartão de crédito</option>
         <option value="Débito">Cartão de débito</option>
@@ -217,7 +218,17 @@
   <section class="modal-conteudo" role="dialog" aria-label="Pedido enviado">
     <div class="ok">✓</div>
     <h2>Pedido <span id="conf-numero"></span> recebido!</h2>
-    <p>No sistema real, você acompanharia o pedido por aqui e pelo WhatsApp.</p>
+    <div id="conf-pix" class="conf-pix" hidden>
+      <p class="conf-pix-status" id="conf-pix-status" role="status"></p>
+      <div class="conf-pix-qr" id="conf-pix-qr" aria-label="QR Code do Pix"></div>
+      <p class="nota">Abra o app do seu banco, escolha <b>Pix › Ler QR Code</b> ou use o <b>Pix copia e cola</b>:</p>
+      <div class="conf-pix-copia">
+        <input id="conf-pix-codigo" readonly aria-label="Pix copia e cola">
+        <button type="button" id="conf-pix-copiar">Copiar</button>
+      </div>
+      <p class="nota" id="conf-pix-aviso">Assim que a loja confirmar o pagamento, seu pedido começa a ser preparado. Esta tela se atualiza sozinha.</p>
+    </div>
+    <p id="conf-normal">A loja já recebeu o seu pedido e vai falar com você pelo WhatsApp.</p>
     <p class="nota">Versão de teste: o pedido já aparece na central da loja.</p>
     <button class="btn-principal" type="button" data-fechar>Continuar comprando</button>
   </section>
@@ -261,6 +272,7 @@
   </section>
 </div>
 
+<script src="/vendor/qrcode.js"></script>
 <script src="/loja.js"></script>
 </body>
 </html>

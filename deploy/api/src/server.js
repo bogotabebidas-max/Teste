@@ -8,10 +8,11 @@ const dashboard = require("./dashboard");
 const relatorios = require("./relatorios");
 const entrega = require("./entrega");
 const horario = require("./horario");
+const pix = require("./pix");
 
 const PORTA = Number(process.env.PORT || 3000);
 const STATUS = ["novo", "preparo", "saiu", "entregue", "cancelado"];
-const PAGAMENTOS = ["Pix", "Dinheiro", "Crédito", "Débito", "Banricompras"];
+const PAGAMENTOS = ["Pix", "Pix online", "Dinheiro", "Crédito", "Débito", "Banricompras"];
 
 // ---------------------------------------------------------------- utilitários
 
@@ -135,7 +136,8 @@ rota("GET", "/api/catalogo", async (req, res) => {
 
 // Aberto/fechado agora e horário da semana (para a loja)
 rota("GET", "/api/loja", async (req, res) => {
-  responder(res, 200, await horario.publico());
+  const [h, cfgPix] = await Promise.all([horario.publico(), pix.config()]);
+  responder(res, 200, { ...h, pixOnline: cfgPix.ativo });
 });
 
 // Bairros atendidos e regras de entrega (para o checkout da loja)
@@ -196,8 +198,15 @@ rota("POST", "/api/pedidos", async (req, res) => {
     throw new ErroHttp(400, `O pedido mínimo para entrega é ${cfgEntrega.pedidoMinimo.toLocaleString("pt-BR", { style: "currency", currency: "BRL" })}.`);
   }
   const taxa = area ? Number(area.taxa) : 0;
+  const total = Math.round((subtotal + taxa) * 100) / 100;
+
+  // Pix online: só com o Pix ligado na central e com o total já fechado
+  const cfgPix = pagamento === "Pix online" ? await pix.config() : null;
+  if (cfgPix && !cfgPix.ativo) throw new ErroHttp(400, "O Pix online não está disponível agora. Escolha outra forma de pagamento.");
+  if (cfgPix && aCombinar) throw new ErroHttp(400, "Com taxa de entrega a combinar não dá para pagar por Pix online agora. Escolha Pix na entrega.");
 
   const cliente = await pool.connect();
+  let cobranca = null;
   let pedido;
   try {
     await cliente.query("BEGIN");
@@ -206,8 +215,12 @@ rota("POST", "/api/pedidos", async (req, res) => {
                             pagamento, troco, obs, subtotal, taxa_entrega, total, area_id, taxa_a_combinar)
        VALUES (nextval('pedidos_numero'), $1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15) RETURNING id, numero, token`,
       [auth.novoToken(), tipo, nome, fone, endereco, bairro, complemento, pagamento, troco, obs, subtotal, taxa,
-       Math.round((subtotal + taxa) * 100) / 100, area ? area.id : null, aCombinar]);
+       total, area ? area.id : null, aCombinar]);
     pedido = rows[0];
+    if (cfgPix) {
+      cobranca = await pix.gerar(cfgPix, { numero: pedido.numero, total });
+      await cliente.query("UPDATE pedidos SET pix_txid = $1, pix_copia_cola = $2 WHERE id = $3", [cobranca.txid, cobranca.copiaECola, pedido.id]);
+    }
     for (const p of prods) {
       await cliente.query(
         "INSERT INTO pedido_itens (pedido_id, produto_id, nome, descricao, preco, qtd) VALUES ($1,$2,$3,$4,$5,$6)",
@@ -222,14 +235,20 @@ rota("POST", "/api/pedidos", async (req, res) => {
     cliente.release();
   }
   transmitir("pedido", formatarPedido(await buscarPedido(pedido.numero)));
-  responder(res, 201, { numero: pedido.numero, token: pedido.token, total: Math.round((subtotal + taxa) * 100) / 100, taxaACombinar: aCombinar });
+  responder(res, 201, {
+    numero: pedido.numero, token: pedido.token, total, taxaACombinar: aCombinar,
+    ...(cobranca && { pix: { copiaECola: cobranca.copiaECola, valor: total, confirmacao: cobranca.modo } }),
+  });
 });
 
 // Acompanhamento do pedido pelo cliente
 rota("GET", "/api/pedidos/:numero", async (req, res, p, url) => {
   const ped = await buscarPedido(Number(p.numero));
   if (!ped || ped.token !== url.searchParams.get("token")) throw new ErroHttp(404, "Pedido não encontrado.");
-  responder(res, 200, { numero: ped.numero, status: ped.status, total: ped.total, criado_em: ped.criado_em, itens: ped.itens });
+  responder(res, 200, {
+    numero: ped.numero, status: ped.status, total: ped.total, criado_em: ped.criado_em, itens: ped.itens,
+    pagamento: ped.pagamento, pago: Boolean(ped.pago_em), pixCopiaECola: ped.pago_em ? null : ped.pix_copia_cola,
+  });
 });
 
 // Login / logout
@@ -275,6 +294,23 @@ rota("PATCH", "/api/admin/pedidos/:numero", async (req, res, p) => {
     "UPDATE pedidos SET status = $1, atualizado_em = now() WHERE numero = $2 RETURNING id", [b.status, Number(p.numero)]);
   if (!rows[0]) throw new ErroHttp(404, "Pedido não encontrado.");
   await pool.query("INSERT INTO pedido_historico (pedido_id, status, usuario_id) VALUES ($1, $2, $3)", [rows[0].id, b.status, u.id]);
+  const ped = formatarPedido(await buscarPedido(Number(p.numero)));
+  transmitir("pedido", ped);
+  responder(res, 200, ped);
+});
+
+// Confirmar (ou desfazer) o recebimento do Pix online
+rota("PATCH", "/api/admin/pedidos/:numero/pagamento", async (req, res, p) => {
+  const u = await exigirUsuario(req);
+  const b = await lerJson(req, 1024);
+  const pago = Boolean(b.pago);
+  const { rows } = await pool.query(
+    `UPDATE pedidos SET pago_em = CASE WHEN $1 THEN COALESCE(pago_em, now()) END,
+                        pago_por = CASE WHEN $1 THEN $2 ELSE '' END, atualizado_em = now()
+     WHERE numero = $3 AND pagamento = 'Pix online' RETURNING id`, [pago, u.nome, Number(p.numero)]);
+  if (!rows[0]) throw new ErroHttp(404, "Pedido com Pix online não encontrado.");
+  await pool.query("INSERT INTO pedido_historico (pedido_id, status, usuario_id) VALUES ($1, $2, $3)",
+    [rows[0].id, pago ? "pix_confirmado" : "pix_desfeito", u.id]);
   const ped = formatarPedido(await buscarPedido(Number(p.numero)));
   transmitir("pedido", ped);
   responder(res, 200, ped);
@@ -535,6 +571,31 @@ rota("POST", "/api/admin/horario/ajuste", async (req, res) => {
   const st = await horario.ajustar(await lerJson(req), u.nome).catch(erroHorario);
   transmitir("loja", st);
   responder(res, 200, st);
+});
+
+// ---------------------------------------------------------------- Pix online
+rota("GET", "/api/admin/pix", async (req, res) => {
+  await exigirUsuario(req, "admin");
+  responder(res, 200, pix.descrever(await pix.config()));
+});
+
+rota("PUT", "/api/admin/pix", async (req, res) => {
+  await exigirUsuario(req, "admin");
+  try {
+    const cfg = await pix.salvarConfig(await lerJson(req, 4096));
+    responder(res, 200, pix.descrever(cfg));
+  } catch (e) {
+    if (e instanceof pix.ErroPix) throw new ErroHttp(400, e.message);
+    throw e;
+  }
+});
+
+// Código de teste para conferir a chave no app do banco (R$ 0,01, sem pedido)
+rota("GET", "/api/admin/pix/teste", async (req, res) => {
+  await exigirUsuario(req, "admin");
+  const cfg = await pix.config();
+  if (!cfg.chave || !cfg.nome || !cfg.cidade) throw new ErroHttp(400, "Preencha e salve a chave, o nome e a cidade primeiro.");
+  responder(res, 200, { copiaECola: pix.brCode({ ...cfg, valor: 0.01, txid: "TESTECHAVE", descricao: "Teste da chave" }) });
 });
 
 // ------------------------------------------------------------------ servidor

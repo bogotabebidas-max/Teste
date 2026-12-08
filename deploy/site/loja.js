@@ -47,6 +47,7 @@
     $("#checkout-fechado").textContent = "A loja está fechada agora" + (quando ? ` (${quando})` : "") + ".";
     const botao = $("#checkout [type=submit]");
     if (botao.textContent !== "Enviando...") botao.disabled = !loja.aberto;
+    ajustarOpcaoPix();
     $("#horarios").innerHTML = loja.semana.map((g) => `<li><span>${esc(g.dias)}</span><span>${esc(g.horario)}</span></li>`).join("");
     $("#horarios-especiais").hidden = !loja.especiais.length;
     $("#horarios-especiais-lista").innerHTML = loja.especiais.map((e) =>
@@ -145,6 +146,59 @@
     nota.hidden = !nota.textContent;
   }
 
+  // ---------- Pix online ----------
+  let vigiaPix = null;
+  const AVISO_PIX = $("#conf-pix-aviso").textContent;
+  function mostrarPix(r) {
+    clearInterval(vigiaPix);
+    const temPix = Boolean(r && r.pix);
+    $("#conf-pix").hidden = !temPix;
+    $("#conf-normal").hidden = temPix;
+    if (!temPix) return;
+    const qr = qrcode(0, "M");
+    qr.addData(r.pix.copiaECola);
+    qr.make();
+    $("#conf-pix-qr").innerHTML = qr.createSvgTag({ cellSize: 6, margin: 2, scalable: true });
+    $("#conf-pix-codigo").value = r.pix.copiaECola;
+    $("#conf-pix-aviso").textContent = AVISO_PIX;
+    const status = $("#conf-pix-status");
+    status.classList.remove("pago");
+    status.innerHTML = `Falta pagar: <strong>${brl(r.pix.valor)}</strong>`;
+    $("#conf-pix-qr").hidden = false;
+    // Confere de tempos em tempos se a loja já confirmou o pagamento
+    let tentativas = 0;
+    vigiaPix = setInterval(async () => {
+      if (++tentativas > 360 || $("#confirmacao").hidden) { clearInterval(vigiaPix); return; }
+      try {
+        const p = await (await fetch(`/api/pedidos/${r.numero}?token=${encodeURIComponent(r.token)}`)).json();
+        if (p.pago) {
+          clearInterval(vigiaPix);
+          status.classList.add("pago");
+          status.textContent = "✅ Pagamento confirmado! Seu pedido já está com a loja.";
+          $("#conf-pix-qr").hidden = true;
+          $("#conf-pix-aviso").textContent = "Obrigado! Qualquer novidade a loja fala com você pelo WhatsApp.";
+        }
+      } catch { /* tenta de novo */ }
+    }, 5000);
+  }
+  $("#conf-pix-copiar").addEventListener("click", async () => {
+    const campo = $("#conf-pix-codigo");
+    try { await navigator.clipboard.writeText(campo.value); } catch { campo.select(); document.execCommand("copy"); }
+    $("#conf-pix-copiar").textContent = "Copiado ✓";
+    setTimeout(() => { $("#conf-pix-copiar").textContent = "Copiar"; }, 2000);
+  });
+  // Pix online só aparece se a loja ligou e o total está fechado (não serve com taxa a combinar)
+  function ajustarOpcaoPix() {
+    const f = $("#checkout");
+    const op = $("#opcao-pix-online");
+    const aCombinar = f.tipo.value === "entrega" && f.area.value === "outra";
+    const pode = Boolean(loja && loja.pixOnline) && !aCombinar;
+    op.hidden = !(loja && loja.pixOnline);
+    op.disabled = !pode;
+    op.textContent = aCombinar && !op.hidden ? "Pix agora (indisponível com taxa a combinar)" : "Pix agora (QR Code na tela)";
+    if (!pode && f.pagamento.value === "Pix online") f.pagamento.value = "Pix";
+  }
+
   // ---------- Entrega (bairros e taxas) ----------
   let entrega = null; // { areas, pedidoMinimo, foraDaArea }
   function entregaEscolhida() {
@@ -189,7 +243,7 @@
     erro.hidden = true;
     botao.disabled = true;
     botao.textContent = "Enviando...";
-    let numero;
+    let numero, resposta;
     try {
       const dados = Object.fromEntries(new FormData(f).entries());
       const r = await fetch("/api/pedidos", {
@@ -201,6 +255,7 @@
       if (r.status === 409 && /fechada/.test(corpo.erro || "")) carregarLoja();
       if (!r.ok) throw new Error(corpo.erro || "Não foi possível enviar o pedido.");
       numero = corpo.numero;
+      resposta = corpo;
       const meus = carregar("bogota_meus_pedidos", []);
       meus.push({ numero: corpo.numero, token: corpo.token });
       salvar("bogota_meus_pedidos", meus.slice(-10));
@@ -219,6 +274,7 @@
     atualizarTudo();
     fechar($("#sacola"));
     $("#conf-numero").textContent = "#" + numero;
+    mostrarPix(resposta);
     abrir($("#confirmacao"));
   }
   function atualizarFormulario() {
@@ -230,6 +286,7 @@
     const outro = entrega && f.area.value === "outra";
     $("#campo-outro-bairro").hidden = !outro;
     f.bairro.required = outro;
+    ajustarOpcaoPix();
     $("#campo-troco").hidden = f.pagamento.value !== "Dinheiro";
     renderSacola();
   }

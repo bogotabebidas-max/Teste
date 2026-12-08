@@ -68,6 +68,7 @@
     $("#aba-btn-dashboard").hidden = usuario.papel !== "admin";
     $("#aba-btn-relatorios").hidden = usuario.papel !== "admin";
     $("#aba-btn-entrega").hidden = usuario.papel !== "admin";
+    $("#aba-btn-pagamentos").hidden = usuario.papel !== "admin";
     window.Horario.buscarStatus();
     $("#tela-login").hidden = true;
     $("#tela-central").hidden = false;
@@ -96,6 +97,12 @@
         ? `<small class="taxa-combinar">⚠️ Bairro fora da lista: combinar a taxa com o cliente</small><br>`
         : `<small>🛵 Entrega ${brl(p.taxa_entrega)}</small><br>`) : ""}
       <small>💳 ${esc(p.pagamento)}${p.troco ? " · troco para " + esc(p.troco) : ""}</small>
+      ${p.pagamento === "Pix online" ? (p.pago_em
+        ? `<div class="pix-pago">✅ Pix pago <small>· confirmado${p.pago_por ? " por " + esc(p.pago_por) : ""} às ${hora(p.pago_em)}</small>
+             ${etapa.id === "novo" ? `<button type="button" class="pix-desfazer" data-pix="${p.numero}" data-pago="0">desfazer</button>` : ""}</div>`
+        : `<div class="pix-aguardando">⏳ Aguardando Pix de ${brl(p.total)}
+             <button type="button" data-pix="${p.numero}" data-pago="1">Confirmar Pix recebido</button>
+             <small>Confira no app do banco: valor ${brl(p.total)}, identificador ${esc(p.pix_txid || "")}</small></div>`) : ""}
       ${p.obs ? `<br><small>📝 ${esc(p.obs)}</small>` : ""}
       ${etapa.id !== "entregue" ? `<div class="acoes">
         ${proxima ? `<button type="button" data-num="${p.numero}" data-para="${proxima.para}">${proxima.texto}</button>` : ""}
@@ -174,9 +181,26 @@
   }
 
   document.addEventListener("click", async (ev) => {
+    const bp = ev.target.closest("[data-pix]");
+    if (bp) {
+      const confirmar = bp.dataset.pago === "1";
+      if (!confirm(confirmar
+        ? `Confirma que o Pix do pedido #${bp.dataset.pix} caiu na conta? Confira no app do banco antes.`
+        : `Desfazer a confirmação do Pix do pedido #${bp.dataset.pix}?`)) return;
+      bp.disabled = true;
+      try {
+        const p = await api(`/admin/pedidos/${bp.dataset.pix}/pagamento`, { method: "PATCH", body: JSON.stringify({ pago: confirmar }) });
+        pedidos.set(p.numero, p);
+        renderPedidos();
+      } catch (e) { alert(e.message); bp.disabled = false; }
+      return;
+    }
     const b = ev.target.closest("[data-para]");
     if (b) {
       if (b.dataset.para === "cancelado" && !confirm("Cancelar o pedido #" + b.dataset.num + "?")) return;
+      const ped = pedidos.get(Number(b.dataset.num));
+      if (b.dataset.para === "preparo" && ped && ped.pagamento === "Pix online" && !ped.pago_em
+        && !confirm(`O Pix do pedido #${ped.numero} ainda não foi confirmado. Aceitar mesmo assim?`)) return;
       b.disabled = true;
       try {
         const p = await api("/admin/pedidos/" + b.dataset.num, { method: "PATCH", body: JSON.stringify({ status: b.dataset.para }) });
@@ -191,12 +215,13 @@
     const aba = ev.target.closest("[data-aba]");
     if (aba) {
       document.querySelectorAll("[data-aba]").forEach((x) => x.classList.toggle("ativa", x === aba));
-      for (const nome of ["pedidos", "dashboard", "relatorios", "entrega", "horario", "eventos", "produtos", "egestor"]) $("#aba-" + nome).hidden = aba.dataset.aba !== nome;
+      for (const nome of ["pedidos", "dashboard", "relatorios", "entrega", "horario", "pagamentos", "eventos", "produtos", "egestor"]) $("#aba-" + nome).hidden = aba.dataset.aba !== nome;
       if (aba.dataset.aba === "egestor") carregarEgestor();
       if (aba.dataset.aba === "dashboard") window.Dashboard.carregar();
       if (aba.dataset.aba === "relatorios") window.Relatorios.carregar();
       if (aba.dataset.aba === "entrega") window.Entrega.carregar(usuario.papel === "admin");
       if (aba.dataset.aba === "horario") window.Horario.carregar(usuario.papel === "admin");
+      if (aba.dataset.aba === "pagamentos") window.Pagamentos.carregar();
       window.scrollTo(0, 0);
     }
   });
