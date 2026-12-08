@@ -153,3 +153,29 @@ button:disabled { opacity: .6; cursor: wait; }
 
 #sacola-total { color: var(--amarelo); font-weight: 700; }
 .preco { color: var(--marca); }
+
+/* Banner da lhama */
+.banner {
+  max-width: 928px; margin: 16px auto 0; display: flex; align-items: stretch; overflow: hidden;
+  background: var(--marca); color: #fff; border-radius: 18px;
+  box-shadow: 0 6px 18px rgba(0, 56, 147, .18);
+}
+.banner img { width: 220px; height: 220px; object-fit: cover; flex: none; display: block; }
+.banner-texto { padding: 22px 26px; display: flex; flex-direction: column; justify-content: center; gap: 8px; }
+.banner-selo {
+  align-self: flex-start; background: var(--amarelo); color: var(--marca); font-size: 12px; font-weight: 700;
+  text-transform: uppercase; letter-spacing: .5px; border-radius: 6px; padding: 3px 8px;
+}
+.banner h1 {
+  margin: 0; font-size: 28px; line-height: 1.1; font-weight: 900; font-style: italic; text-transform: uppercase;
+  color: var(--amarelo); text-shadow: 2px 2px 0 var(--vermelho);
+}
+.banner p { margin: 0; color: #d6def0; font-size: 15px; }
+@media (max-width: 960px) { .banner { margin: 16px 16px 0; } }
+@media (max-width: 560px) {
+  .banner img { width: 140px; height: 140px; align-self: center; }
+  .banner-texto { padding: 12px 14px; gap: 6px; }
+  .banner-selo { font-size: 10px; }
+  .banner h1 { font-size: 18px; }
+  .banner p { display: none; }
+}

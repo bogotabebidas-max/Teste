@@ -66,6 +66,7 @@
 
   function renderCatalogo() {
     const termo = normal($("#busca").value.trim());
+    $("#banner").hidden = Boolean(termo);
     const lista = termo
       ? produtos.filter((p) => normal(p.nome + " " + p.descricao + " " + p.categoria).includes(termo))
       : produtos;
