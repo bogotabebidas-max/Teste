@@ -9,19 +9,34 @@
 <link rel="icon" type="image/png" sizes="32x32" href="/img/favicon-32.png">
 <style>
   body { padding-bottom: 32px; }
-  .central-topo { background: var(--marca); color: #fff; padding: 14px 20px; display: flex; align-items: center; gap: 24px; flex-wrap: wrap; }
-  .central-topo strong { font-size: 18px; display: flex; align-items: center; gap: 10px; }
-  .central-topo strong img { width: 36px; height: 37px; }
-  .abas { display: flex; gap: 4px; max-width: 100%; overflow-x: auto; }
-  .abas button { white-space: nowrap; }
-  .abas button { background: none; border: 0; color: #bbb; padding: 8px 14px; border-radius: 8px; }
-  .abas button { color: #d6def0; }
+  /* Menu lateral */
+  #tela-central { display: grid; grid-template-columns: 232px minmax(0, 1fr); min-height: 100vh; }
+  .lateral { background: var(--marca); color: #fff; display: flex; flex-direction: column; position: sticky; top: 0; height: 100vh; padding: 18px 12px 14px; }
+  .lateral-marca { display: flex; align-items: center; gap: 10px; font-size: 17px; font-weight: 700; padding: 0 8px 18px; }
+  .lateral-marca img { width: 40px; height: 41px; }
+  .lateral-marca small { display: block; font-weight: 400; font-size: 12px; color: #b9c6e4; }
+  .abas { display: flex; flex-direction: column; gap: 2px; }
+  .abas button { display: flex; align-items: center; gap: 12px; width: 100%; text-align: left; background: none; border: 0; color: #d6def0; padding: 10px 12px; border-radius: 10px; font-size: 15px; white-space: nowrap; }
+  .abas button svg { width: 19px; height: 19px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+  .abas button:hover { background: rgba(255,255,255,.08); color: #fff; }
   .abas button.ativa { background: var(--amarelo); color: var(--marca); font-weight: 600; }
-  .usuario { margin-left: auto; display: flex; align-items: center; gap: 14px; font-size: 14px; color: #d6def0; }
-  .usuario a, .usuario button { color: #d6def0; background: none; border: 0; padding: 0; font-size: 14px; }
+  .abas .contador { margin-left: auto; }
+  .usuario { margin-top: auto; border-top: 1px solid rgba(255,255,255,.15); padding: 14px 10px 0; display: flex; flex-direction: column; gap: 8px; font-size: 14px; color: #d6def0; }
+  .usuario strong { color: #fff; }
+  .usuario a, .usuario button { color: #d6def0; background: none; border: 0; padding: 0; font-size: 14px; text-align: left; }
+  .usuario a:hover, .usuario button:hover { color: #fff; }
   .conexao::before { content: "●"; margin-right: 6px; color: #e05a4a; }
   .conexao.on::before { color: #3ccf7a; }
-  .conteudo { max-width: 1200px; margin: 0 auto; padding: 20px; }
+  @media (max-width: 900px) {
+    #tela-central { display: block; }
+    .lateral { position: static; height: auto; padding: 10px 12px; }
+    .lateral-marca { padding: 0 4px 8px; font-size: 16px; }
+    .lateral-marca img { width: 32px; height: 33px; }
+    .abas { flex-direction: row; overflow-x: auto; }
+    .abas button { width: auto; padding: 8px 12px; font-size: 14px; gap: 8px; }
+    .usuario { flex-direction: row; flex-wrap: wrap; gap: 6px 14px; margin-top: 8px; padding: 8px 4px 0; }
+  }
+  .conteudo { max-width: 1280px; width: 100%; margin: 0 auto; padding: 24px; min-width: 0; }
   .indicadores { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px; margin-bottom: 20px; }
   .indicador { background: #fff; border: 1px solid var(--borda); border-radius: var(--raio); padding: 14px 16px; }
   .indicador span { color: var(--suave); font-size: 13px; }
@@ -136,6 +151,20 @@
   .dash-st.st-novo { border: 0; background: #fbeceb; color: var(--vermelho); }
   .dash-st.st-contato, .dash-st.st-enviado { border: 0; }
   @media (max-width: 900px) { .dash-grade { grid-template-columns: minmax(0, 1fr); } #dash-medida { margin-left: 0; } }
+  .rel-tipos { margin-bottom: 14px; }
+  .rel-tipos button { font-size: 15px; padding: 8px 16px; }
+  .botao-excel { margin-left: auto; background: #1f7a45; color: #fff; border-radius: 10px; padding: 9px 14px; font-weight: 600; font-size: 14px; text-decoration: none; white-space: nowrap; }
+  .rel-tabela th { cursor: pointer; user-select: none; white-space: nowrap; }
+  .rel-tabela th[aria-sort=ascending]::after { content: " ▲"; }
+  .rel-tabela th[aria-sort=descending]::after { content: " ▼"; }
+  .rel-tabela th, .rel-tabela td { padding: 8px 9px; }
+  .rel-tabela td { min-width: 70px; }
+  .rel-tabela td.num, .rel-tabela td.nw { white-space: nowrap; min-width: 0; }
+  .rel-tabela td.num, .rel-tabela th.num { text-align: right; font-variant-numeric: tabular-nums; }
+  .rel-tabela td.longo { white-space: normal; min-width: 240px; max-width: 420px; font-size: 13px; color: var(--suave); }
+  .rel-tabela tr.cancelado td { color: #a5a29c; text-decoration: line-through; }
+  .rel-tabela tfoot td { font-weight: 700; background: #faf9f7; position: sticky; bottom: 0; }
+  .rel-mais { margin-top: 10px; border: 1px solid var(--borda); background: #fff; border-radius: 10px; padding: 9px 16px; }
   @media (max-width: 900px) { .colunas { grid-template-columns: repeat(4, 260px); } }
 </style>
 </head>
@@ -156,22 +185,24 @@
 </div>
 
 <div id="tela-central" hidden>
-  <header class="central-topo">
-    <strong><img src="/img/logo-96.png" alt="">Central Bogotá</strong>
-    <nav class="abas">
-      <button type="button" class="ativa" data-aba="pedidos">Pedidos</button>
-      <button type="button" data-aba="dashboard" id="aba-btn-dashboard" hidden>Dashboard</button>
-      <button type="button" data-aba="eventos">Eventos <span id="eventos-novos" class="contador" hidden></span></button>
-      <button type="button" data-aba="produtos">Produtos</button>
-      <button type="button" data-aba="egestor">eGestor</button>
+  <aside class="lateral">
+    <div class="lateral-marca"><img src="/img/logo-96.png" alt=""><div>Bogotá Bebidas<small>Central da loja</small></div></div>
+    <nav class="abas" aria-label="Módulos">
+      <button type="button" class="ativa" data-aba="pedidos"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h12l1 4H5z"/><path d="M5 7v13h14V7"/><path d="M9 11a3 3 0 0 0 6 0"/></svg>Pedidos</button>
+      <button type="button" data-aba="dashboard" id="aba-btn-dashboard" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20V10"/><path d="M10 20V4"/><path d="M16 20v-7"/><path d="M22 20H2"/></svg>Dashboard</button>
+      <button type="button" data-aba="relatorios" id="aba-btn-relatorios" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 3H6v18h12V7z"/><path d="M14 3v4h4"/><path d="M9 12h6M9 16h6"/></svg>Relatórios</button>
+      <button type="button" data-aba="eventos"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>Eventos <span id="eventos-novos" class="contador" hidden></span></button>
+      <button type="button" data-aba="produtos"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 3h6v4l2 3v11H7V10l2-3z"/><path d="M7 14h10"/></svg>Produtos</button>
+      <button type="button" data-aba="egestor"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12a8 8 0 0 1 14-5.3L20 9"/><path d="M20 4v5h-5"/><path d="M20 12a8 8 0 0 1-14 5.3L4 15"/><path d="M4 20v-5h5"/></svg>eGestor</button>
     </nav>
     <div class="usuario">
+      <strong id="usuario-nome"></strong>
       <span class="conexao" id="conexao" title="Conexão em tempo real">ao vivo</span>
-      <span id="usuario-nome"></span>
       <a href="/" target="_blank">Abrir loja ↗</a>
       <button type="button" id="sair">Sair</button>
     </div>
-  </header>
+  </aside>
+
 
   <main class="conteudo">
     <section id="aba-pedidos">
@@ -222,6 +253,37 @@
         <div class="dash-card"><h3>Bairros com mais entregas</h3><div id="dash-bairros"></div></div>
         <div class="dash-card"><h3>Eventos</h3><div id="dash-eventos"></div></div>
       </div>
+    </section>
+
+    <section id="aba-relatorios" hidden>
+      <div class="segmentos rel-tipos" id="rel-tipos" role="tablist" aria-label="Relatório">
+        <button type="button" data-r="pedidos" class="ativa">Pedidos</button>
+        <button type="button" data-r="produtos">Produtos</button>
+        <button type="button" data-r="clientes">Clientes</button>
+        <button type="button" data-r="eventos">Eventos</button>
+      </div>
+      <div class="dash-filtros">
+        <div class="segmentos" id="rel-rapidos" role="group" aria-label="Período">
+          <button type="button" data-p="hoje">Hoje</button>
+          <button type="button" data-p="7">7 dias</button>
+          <button type="button" data-p="30">30 dias</button>
+          <button type="button" data-p="mes">Este mês</button>
+          <button type="button" data-p="mesPassado">Mês passado</button>
+          <button type="button" data-p="ano">Este ano</button>
+        </div>
+        <label>de <input type="date" id="rel-de"></label>
+        <label>até <input type="date" id="rel-ate"></label>
+      </div>
+      <div class="ferramentas">
+        <input id="rel-busca" type="search" placeholder="Buscar">
+        <select id="rel-status"></select>
+        <a class="botao-excel" id="rel-excel" href="#">Baixar planilha (Excel)</a>
+      </div>
+      <p class="erro" id="rel-erro" role="alert" hidden></p>
+      <div class="indicadores" id="rel-resumo"></div>
+      <div class="tabela-wrap rel-tabela"><table><thead id="rel-cabeca"></thead><tbody id="rel-lista"></tbody></table></div>
+      <p class="nota" id="rel-contagem"></p>
+      <button type="button" class="rel-mais" id="rel-mais" hidden>Mostrar mais</button>
     </section>
 
     <section id="aba-eventos" hidden>
@@ -291,6 +353,7 @@
 </div>
 
 <script src="/painel/dashboard.js"></script>
+<script src="/painel/relatorios.js"></script>
 <script src="/painel/painel.js"></script>
 </body>
 </html>

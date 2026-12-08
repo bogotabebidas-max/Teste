@@ -66,6 +66,7 @@
     usuario = await api("/me");
     $("#usuario-nome").textContent = usuario.nome;
     $("#aba-btn-dashboard").hidden = usuario.papel !== "admin";
+    $("#aba-btn-relatorios").hidden = usuario.papel !== "admin";
     $("#tela-login").hidden = true;
     $("#tela-central").hidden = false;
     const lista = await api("/admin/pedidos");
@@ -184,9 +185,11 @@
     const aba = ev.target.closest("[data-aba]");
     if (aba) {
       document.querySelectorAll("[data-aba]").forEach((x) => x.classList.toggle("ativa", x === aba));
-      for (const nome of ["pedidos", "dashboard", "eventos", "produtos", "egestor"]) $("#aba-" + nome).hidden = aba.dataset.aba !== nome;
+      for (const nome of ["pedidos", "dashboard", "relatorios", "eventos", "produtos", "egestor"]) $("#aba-" + nome).hidden = aba.dataset.aba !== nome;
       if (aba.dataset.aba === "egestor") carregarEgestor();
       if (aba.dataset.aba === "dashboard") window.Dashboard.carregar();
+      if (aba.dataset.aba === "relatorios") window.Relatorios.carregar();
+      window.scrollTo(0, 0);
     }
   });
 

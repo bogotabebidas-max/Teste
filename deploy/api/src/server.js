@@ -5,6 +5,7 @@ const auth = require("./auth");
 const egestor = require("./egestor");
 const auditoria = require("./auditoria");
 const dashboard = require("./dashboard");
+const relatorios = require("./relatorios");
 
 const PORTA = Number(process.env.PORT || 3000);
 const STATUS = ["novo", "preparo", "saiu", "entregue", "cancelado"];
@@ -398,6 +399,21 @@ rota("GET", "/api/admin/egestor/auditoria.csv", async (req, res) => {
 rota("GET", "/api/admin/dashboard", async (req, res, p, url) => {
   await exigirUsuario(req, "admin");
   responder(res, 200, await dashboard.gerar(url));
+});
+
+// ----------------------------------------------------------------- relatórios
+// ?de=&ate=&busca=&status= ; com &formato=csv baixa a planilha
+rota("GET", "/api/admin/relatorios/:tipo", async (req, res, p, url) => {
+  await exigirUsuario(req, "admin");
+  const rel = await relatorios.gerar(p.tipo, url);
+  if (!rel) throw new ErroHttp(404, "Relatório não encontrado.");
+  if (url.searchParams.get("formato") !== "csv") return responder(res, 200, rel);
+  res.writeHead(200, {
+    "Content-Type": "text/csv; charset=utf-8",
+    "Content-Disposition": `attachment; filename="relatorio-${p.tipo}-${rel.periodo.de}-a-${rel.periodo.ate}.csv"`,
+    "Cache-Control": "no-store",
+  });
+  res.end(relatorios.csv(rel));
 });
 
 // ------------------------------------------------------------------ servidor
