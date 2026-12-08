@@ -12,7 +12,8 @@
   .central-topo { background: var(--marca); color: #fff; padding: 14px 20px; display: flex; align-items: center; gap: 24px; flex-wrap: wrap; }
   .central-topo strong { font-size: 18px; display: flex; align-items: center; gap: 10px; }
   .central-topo strong img { width: 36px; height: 37px; }
-  .abas { display: flex; gap: 4px; }
+  .abas { display: flex; gap: 4px; max-width: 100%; overflow-x: auto; }
+  .abas button { white-space: nowrap; }
   .abas button { background: none; border: 0; color: #bbb; padding: 8px 14px; border-radius: 8px; }
   .abas button { color: #d6def0; }
   .abas button.ativa { background: var(--amarelo); color: var(--marca); font-weight: 600; }
@@ -82,6 +83,59 @@
   .st-contato, .st-enviado { border-left: 4px solid var(--amarelo); }
   .st-fechado { border-left: 4px solid #1f8a4c; }
   .st-perdido { border-left: 4px solid #aaa; opacity: .7; }
+  .dash-filtros { display: flex; gap: 10px 14px; flex-wrap: wrap; align-items: center; margin-bottom: 6px; }
+  .dash-filtros label { font-size: 14px; color: var(--suave); display: flex; gap: 6px; align-items: center; }
+  .dash-filtros input { border: 1px solid var(--borda); border-radius: 10px; padding: 7px 10px; background: #fff; }
+  .segmentos { display: inline-flex; background: #fff; border: 1px solid var(--borda); border-radius: 10px; padding: 3px; gap: 2px; flex-wrap: wrap; }
+  .segmentos button { border: 0; background: none; border-radius: 8px; padding: 6px 11px; font-size: 14px; color: var(--suave); }
+  .segmentos button.ativa { background: var(--marca); color: #fff; font-weight: 600; }
+  #dash-medida { margin-left: auto; }
+  .dash-indicadores { margin-top: 10px; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); }
+  .dash-indicadores .indicador strong { font-size: 26px; }
+  .dash-var { display: block; font-size: 12px; color: var(--suave); margin-top: 4px; }
+  .dash-var.bom { color: var(--ok); }
+  .dash-var.ruim { color: var(--erro); }
+  .dash-var span { color: var(--suave); }
+  .dash-card { background: #fff; border: 1px solid var(--borda); border-radius: var(--raio); padding: 16px 18px; margin-bottom: 14px; min-width: 0; }
+  .dash-card h3 { margin: 0 0 12px; font-size: 15px; }
+  .dash-card h3.dash-sub { margin-top: 20px; }
+  .dash-card h4 { margin: 16px 0 8px; font-size: 14px; }
+  .dash-grade { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 14px; }
+  .dash-grafico { position: relative; width: 100%; }
+  .dash-grafico svg { display: block; max-width: 100%; height: auto; overflow: visible; }
+  .dash-grafico .grade { stroke: #eeece8; stroke-width: 1; }
+  .dash-grafico .base { stroke: #cfccc6; stroke-width: 1; }
+  .dash-grafico .eixo { fill: var(--suave); font-size: 11px; font-variant-numeric: tabular-nums; }
+  .dash-grafico .rotulo-valor { fill: var(--texto); font-size: 12px; font-weight: 600; }
+  .dash-grafico .mira { stroke: #9a968f; stroke-width: 1; }
+  .dash-grafico .alvo { cursor: crosshair; }
+  .dash-dica { position: absolute; pointer-events: none; background: #fff; border: 1px solid var(--borda); border-radius: 10px; box-shadow: 0 6px 18px rgba(0,0,0,.12); padding: 8px 10px; font-size: 13px; line-height: 1.45; white-space: nowrap; z-index: 2; }
+  .dash-dica span { color: var(--suave); }
+  .dash-tabela-dia { margin-top: 10px; font-size: 14px; }
+  .dash-tabela-dia summary { cursor: pointer; color: var(--marca); }
+  .dash-tabela-dia div { max-height: 320px; overflow: auto; margin-top: 8px; }
+  .dash-card td.num, .dash-card th.num { text-align: right; font-variant-numeric: tabular-nums; }
+  .dash-barras { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }
+  .dash-barras-nome { display: flex; justify-content: space-between; gap: 10px; font-size: 14px; }
+  .dash-barras-nome span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .dash-barras-nome em { font-style: normal; color: var(--suave); }
+  .dash-barras-nome small { color: var(--suave); white-space: nowrap; }
+  .dash-barras-linha { display: flex; align-items: center; gap: 8px; margin-top: 3px; }
+  .dash-barras-linha i { display: block; height: 10px; background: var(--marca); border-radius: 0 4px 4px 0; max-width: calc(100% - 90px); }
+  .dash-barras-linha b { font-size: 13px; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  #dash-clientes { overflow-x: auto; }
+  .dash-tabela { background: none; }
+  .dash-tabela th { position: static; }
+  .dash-whats { color: #1f8a4c; font-weight: 600; font-size: 13px; text-decoration: none; }
+  .dash-mini { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+  .dash-mini span { color: var(--suave); font-size: 12px; }
+  .dash-mini strong { display: block; font-size: 22px; }
+  .dash-proximos { list-style: none; padding: 0; margin: 0; font-size: 14px; display: flex; flex-direction: column; gap: 6px; }
+  .dash-st { font-size: 12px; border-radius: 6px; padding: 1px 6px; background: #eef2fa; color: var(--marca); }
+  .dash-st.st-fechado { background: #e6f5ec; color: var(--ok); border: 0; }
+  .dash-st.st-novo { border: 0; background: #fbeceb; color: var(--vermelho); }
+  .dash-st.st-contato, .dash-st.st-enviado { border: 0; }
+  @media (max-width: 900px) { .dash-grade { grid-template-columns: minmax(0, 1fr); } #dash-medida { margin-left: 0; } }
   @media (max-width: 900px) { .colunas { grid-template-columns: repeat(4, 260px); } }
 </style>
 </head>
@@ -106,6 +160,7 @@
     <strong><img src="/img/logo-96.png" alt="">Central Bogotá</strong>
     <nav class="abas">
       <button type="button" class="ativa" data-aba="pedidos">Pedidos</button>
+      <button type="button" data-aba="dashboard" id="aba-btn-dashboard" hidden>Dashboard</button>
       <button type="button" data-aba="eventos">Eventos <span id="eventos-novos" class="contador" hidden></span></button>
       <button type="button" data-aba="produtos">Produtos</button>
       <button type="button" data-aba="egestor">eGestor</button>
@@ -127,6 +182,46 @@
         <div class="indicador"><span>Em aberto</span><strong id="i-aberto">0</strong></div>
       </div>
       <div class="colunas" id="colunas"></div>
+    </section>
+
+    <section id="aba-dashboard" hidden>
+      <div class="dash-filtros">
+        <div class="segmentos" id="dash-rapidos" role="group" aria-label="Período">
+          <button type="button" data-p="hoje">Hoje</button>
+          <button type="button" data-p="7">7 dias</button>
+          <button type="button" data-p="30">30 dias</button>
+          <button type="button" data-p="90">90 dias</button>
+          <button type="button" data-p="mes">Este mês</button>
+          <button type="button" data-p="mesPassado">Mês passado</button>
+        </div>
+        <label>de <input type="date" id="dash-de"></label>
+        <label>até <input type="date" id="dash-ate"></label>
+        <div class="segmentos" id="dash-medida" role="group" aria-label="Mostrar nos gráficos">
+          <button type="button" data-m="valor" class="ativa">Faturamento</button>
+          <button type="button" data-m="pedidos">Pedidos</button>
+        </div>
+      </div>
+      <p class="nota" id="dash-periodo"></p>
+      <p class="erro" id="dash-erro" role="alert" hidden></p>
+      <div class="indicadores dash-indicadores" id="dash-indicadores"></div>
+
+      <div class="dash-card" id="dash-card-dia">
+        <h3 id="dash-titulo-dia">Faturamento por dia</h3>
+        <div class="dash-grafico" id="dash-g-dia"></div>
+        <details class="dash-tabela-dia"><summary>Ver em tabela</summary><div id="dash-t-dia"></div></details>
+      </div>
+      <div class="dash-grade">
+        <div class="dash-card"><h3 id="dash-titulo-hora">Faturamento por horário</h3><div class="dash-grafico" id="dash-g-hora"></div></div>
+        <div class="dash-card" id="dash-card-semana"><h3 id="dash-titulo-semana">Faturamento por dia da semana</h3><div class="dash-grafico" id="dash-g-semana"></div></div>
+        <div class="dash-card"><h3>Produtos mais vendidos</h3><div id="dash-produtos"></div></div>
+        <div class="dash-card"><h3>Clientes que mais compram</h3><div id="dash-clientes"></div></div>
+        <div class="dash-card"><h3>Formas de pagamento</h3><div id="dash-pagamentos"></div>
+          <h3 class="dash-sub">Entrega ou retirada</h3><div id="dash-tipos"></div>
+          <h3 class="dash-sub">Canal de venda</h3><div id="dash-canais"></div>
+          <p class="nota">Por enquanto só o site. As vendas do balcão e do eGestor entram aqui quando a integração estiver pronta.</p></div>
+        <div class="dash-card"><h3>Bairros com mais entregas</h3><div id="dash-bairros"></div></div>
+        <div class="dash-card"><h3>Eventos</h3><div id="dash-eventos"></div></div>
+      </div>
     </section>
 
     <section id="aba-eventos" hidden>
@@ -195,6 +290,7 @@
   </main>
 </div>
 
+<script src="/painel/dashboard.js"></script>
 <script src="/painel/painel.js"></script>
 </body>
 </html>

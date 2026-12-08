@@ -4,6 +4,7 @@ const { pool, iniciar } = require("./db");
 const auth = require("./auth");
 const egestor = require("./egestor");
 const auditoria = require("./auditoria");
+const dashboard = require("./dashboard");
 
 const PORTA = Number(process.env.PORT || 3000);
 const STATUS = ["novo", "preparo", "saiu", "entregue", "cancelado"];
@@ -390,6 +391,13 @@ rota("GET", "/api/admin/egestor/auditoria.csv", async (req, res) => {
     "Cache-Control": "no-store",
   });
   res.end("\uFEFF" + linhas.join("\r\n"));
+});
+
+// ------------------------------------------------------------------ dashboard
+// Só administrador: mostra faturamento e dados de clientes.
+rota("GET", "/api/admin/dashboard", async (req, res, p, url) => {
+  await exigirUsuario(req, "admin");
+  responder(res, 200, await dashboard.gerar(url));
 });
 
 // ------------------------------------------------------------------ servidor

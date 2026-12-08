@@ -65,6 +65,7 @@
   async function entrar() {
     usuario = await api("/me");
     $("#usuario-nome").textContent = usuario.nome;
+    $("#aba-btn-dashboard").hidden = usuario.papel !== "admin";
     $("#tela-login").hidden = true;
     $("#tela-central").hidden = false;
     const lista = await api("/admin/pedidos");
@@ -161,6 +162,7 @@
         bip();
       }
       renderPedidos();
+      if (usuario && usuario.papel === "admin") window.Dashboard.atualizarEmBreve();
     });
   }
 
@@ -182,11 +184,9 @@
     const aba = ev.target.closest("[data-aba]");
     if (aba) {
       document.querySelectorAll("[data-aba]").forEach((x) => x.classList.toggle("ativa", x === aba));
-      $("#aba-pedidos").hidden = aba.dataset.aba !== "pedidos";
-      $("#aba-produtos").hidden = aba.dataset.aba !== "produtos";
-      $("#aba-egestor").hidden = aba.dataset.aba !== "egestor";
-      $("#aba-eventos").hidden = aba.dataset.aba !== "eventos";
+      for (const nome of ["pedidos", "dashboard", "eventos", "produtos", "egestor"]) $("#aba-" + nome).hidden = aba.dataset.aba !== nome;
       if (aba.dataset.aba === "egestor") carregarEgestor();
+      if (aba.dataset.aba === "dashboard") window.Dashboard.carregar();
     }
   });
 
