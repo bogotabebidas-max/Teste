@@ -170,6 +170,8 @@
       document.querySelectorAll("[data-aba]").forEach((x) => x.classList.toggle("ativa", x === aba));
       $("#aba-pedidos").hidden = aba.dataset.aba !== "pedidos";
       $("#aba-produtos").hidden = aba.dataset.aba !== "produtos";
+      $("#aba-egestor").hidden = aba.dataset.aba !== "egestor";
+      if (aba.dataset.aba === "egestor") carregarEgestor();
     }
   });
 
@@ -229,6 +231,71 @@
   $("#p-busca").addEventListener("input", renderProdutos);
   $("#p-cat").addEventListener("change", renderProdutos);
   $("#p-filtro").addEventListener("change", renderProdutos);
+
+  // ------------------------------------------------------------- eGestor
+  let auditoria = null;
+  let aguardandoSync = null;
+
+  async function carregarEgestor() {
+    const st = await api("/admin/egestor/status");
+    const ult = st.ultima;
+    let txt = !st.configurado ? "Token do eGestor não configurado no servidor."
+      : st.sincronizando ? "Sincronizando com o eGestor... (pode levar alguns minutos)"
+      : ult ? `Última sincronização: ${new Date(ult.inicio).toLocaleString("pt-BR", { timeZone: "America/Sao_Paulo" })} · ${ult.ok ? esc(ult.mensagem) : "FALHOU: " + esc(ult.mensagem)}`
+      : "Ainda não sincronizado.";
+    $("#eg-status").innerHTML = txt;
+    $("#eg-sincronizar").disabled = !st.configurado || st.sincronizando || usuario.papel !== "admin";
+    clearTimeout(aguardandoSync);
+    if (st.sincronizando) aguardandoSync = setTimeout(carregarEgestor, 5000);
+    auditoria = await api("/admin/egestor/auditoria");
+    const r = auditoria.resumo;
+    $("#eg-resumo").innerHTML = [
+      ["Produtos no eGestor", r.produtosEgestor], ["Com erro", r.comErro], ["Com atenção", r.comAtencao],
+      ["Sem alertas", r.semAlerta], ["Encontrados no site", r.encontradosNoSite], ["Só no site", r.soNoSite],
+    ].map(([t, v]) => `<div class="indicador"><span>${t}</span><strong>${v}</strong></div>`).join("");
+    $("#eg-grupos").hidden = !r.gruposTributarios.length;
+    $("#eg-grupos").innerHTML = "<strong>Grupos tributários no eGestor:</strong> " + r.gruposTributarios.map(esc).join(" · ");
+    renderEgestor();
+  }
+
+  function renderEgestor() {
+    if (!auditoria) return;
+    const termo = normal($("#eg-busca").value.trim());
+    const filtro = $("#eg-filtro").value;
+    const vazio = (v) => v === "" || v === null || v === undefined ? `<td class="vazio-celula">—</td>` : `<td>${esc(v)}</td>`;
+    if (filtro === "soSite") {
+      $("#eg-cabeca").innerHTML = "<tr><th>Produto no site</th><th>Categoria</th><th class=\"num\">Preço</th></tr>";
+      const lista = auditoria.soNoSite.filter((s) => !termo || normal(s.nome + " " + s.descricao).includes(termo));
+      $("#eg-lista").innerHTML = lista.map((s) => `<tr><td>${esc(s.nome)} <small class="nota">${esc(s.descricao)}</small></td><td>${esc(s.categoria)}</td><td class="num">${brl(s.preco)}</td></tr>`).join("");
+      $("#eg-contagem").textContent = `${lista.length} produtos do site sem correspondente no eGestor`;
+      return;
+    }
+    $("#eg-cabeca").innerHTML = "<tr><th>Cód.</th><th>Produto (eGestor)</th><th>EAN</th><th>NCM</th><th>CEST</th><th>Grupo trib.</th><th class=\"num\">Preço</th><th class=\"num\">Estoque</th><th>No site</th><th>Alertas</th></tr>";
+    const tem = (i, n) => i.alertas.some((a) => a.nivel === n);
+    const lista = auditoria.itens.filter((i) =>
+      (!termo || normal(`${i.descricao} ${i.ean} ${i.ncm} ${i.codigoProprio}`).includes(termo)) &&
+      (filtro !== "erro" || tem(i, "erro")) &&
+      (filtro !== "atencao" || tem(i, "atencao")) &&
+      (filtro !== "ok" || (!tem(i, "erro") && !tem(i, "atencao"))) &&
+      (filtro !== "soEgestor" || !i.noSite));
+    $("#eg-lista").innerHTML = lista.map((i) => `<tr>
+      <td>${i.codigo}</td>
+      <td>${esc(i.descricao)}${i.codigoProprio ? ` <small class="nota">${esc(i.codigoProprio)}</small>` : ""}</td>
+      ${vazio(i.ean)}${vazio(i.ncm)}${vazio(i.cest)}${vazio(i.grupo)}
+      <td class="num">${brl(i.precoVenda)}</td>
+      <td class="num">${i.estoque === null ? "—" : i.estoque}</td>
+      <td>${i.noSite ? `${esc(i.noSite.nome)} <small class="nota">${i.noSite.semelhanca}%</small>` : `<span class="nota">—</span>`}</td>
+      <td>${i.alertas.map((a) => `<span class="alerta ${a.nivel}">${esc(a.texto)}</span>`).join("")}</td>
+    </tr>`).join("");
+    $("#eg-contagem").textContent = `${lista.length} de ${auditoria.itens.length} produtos do eGestor`;
+  }
+
+  $("#eg-busca").addEventListener("input", renderEgestor);
+  $("#eg-filtro").addEventListener("change", renderEgestor);
+  $("#eg-sincronizar").addEventListener("click", async () => {
+    try { await api("/admin/egestor/sincronizar", { method: "POST" }); } catch (e) { alert(e.message); }
+    carregarEgestor();
+  });
 
   // ---------------------------------------------------------------- início
   entrar().catch(() => mostrarLogin());

@@ -55,6 +55,15 @@
   .login form { display: flex; flex-direction: column; gap: 12px; margin-top: 18px; }
   .login label { display: flex; flex-direction: column; gap: 4px; font-size: 14px; color: var(--suave); }
   .login input { border: 1px solid var(--borda); border-radius: 10px; padding: 10px 12px; }
+  .eg-barra { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; margin-bottom: 16px; }
+  .eg-barra .nota { margin: 0; }
+  .eg-barra button, .eg-barra a.botao { border: 0; border-radius: 10px; padding: 9px 14px; font-weight: 600; background: var(--marca); color: #fff; text-decoration: none; font-size: 14px; }
+  .eg-barra a.botao { background: #fff; color: var(--marca); border: 1px solid var(--borda); }
+  .alerta { display: inline-block; font-size: 12px; border-radius: 6px; padding: 1px 6px; margin: 1px 2px 1px 0; }
+  .alerta.erro { background: #fbeceb; color: var(--erro); }
+  .alerta.atencao { background: #fff3dc; color: #8a5a00; }
+  .alerta.info { background: #e7f2fa; color: #1d6fa5; }
+  td.vazio-celula { color: #c88a1a; }
   @media (max-width: 900px) { .colunas { grid-template-columns: repeat(4, 260px); } }
 </style>
 </head>
@@ -79,6 +88,7 @@
     <nav class="abas">
       <button type="button" class="ativa" data-aba="pedidos">Pedidos</button>
       <button type="button" data-aba="produtos">Produtos</button>
+      <button type="button" data-aba="egestor">eGestor</button>
     </nav>
     <div class="usuario">
       <span class="conexao" id="conexao" title="Conexão em tempo real">ao vivo</span>
@@ -119,6 +129,34 @@
         </table>
       </div>
       <p class="nota" id="p-contagem"></p>
+    </section>
+    <section id="aba-egestor" hidden>
+      <div class="eg-barra">
+        <button type="button" id="eg-sincronizar">Sincronizar agora</button>
+        <a class="botao" href="/api/admin/egestor/auditoria.csv">Baixar planilha (Excel)</a>
+        <p class="nota" id="eg-status">Carregando...</p>
+      </div>
+      <div class="indicadores" id="eg-resumo"></div>
+      <div class="aviso" id="eg-grupos" hidden></div>
+      <div class="ferramentas">
+        <input id="eg-busca" type="search" placeholder="Buscar por nome, EAN ou NCM">
+        <select id="eg-filtro">
+          <option value="">Todos os produtos do eGestor</option>
+          <option value="erro">Com erro</option>
+          <option value="atencao">Com atenção</option>
+          <option value="ok">Sem alertas</option>
+          <option value="soEgestor">Não estão no site</option>
+          <option value="soSite">Estão no site mas não no eGestor</option>
+        </select>
+      </div>
+      <div class="tabela-wrap">
+        <table>
+          <thead id="eg-cabeca"></thead>
+          <tbody id="eg-lista"></tbody>
+        </table>
+      </div>
+      <p class="nota" id="eg-contagem"></p>
+      <p class="nota">Os alertas indicam o que verificar. A decisão final sobre tributação é do contador.</p>
     </section>
   </main>
 </div>

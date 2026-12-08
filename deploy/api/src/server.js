@@ -2,6 +2,8 @@
 const http = require("node:http");
 const { pool, iniciar } = require("./db");
 const auth = require("./auth");
+const egestor = require("./egestor");
+const auditoria = require("./auditoria");
 
 const PORTA = Number(process.env.PORT || 3000);
 const STATUS = ["novo", "preparo", "saiu", "entregue", "cancelado"];
@@ -283,6 +285,46 @@ rota("PATCH", "/api/admin/produtos/:id", async (req, res, p) => {
   responder(res, 200, { ok: true });
 });
 
+// Integração eGestor
+rota("GET", "/api/admin/egestor/status", async (req, res) => {
+  await exigirUsuario(req);
+  responder(res, 200, await egestor.status());
+});
+
+rota("POST", "/api/admin/egestor/sincronizar", async (req, res) => {
+  await exigirUsuario(req, "admin");
+  if (!egestor.configurado()) throw new ErroHttp(400, "Token do eGestor não configurado no servidor.");
+  egestor.sincronizarProdutos().catch(() => {}); // roda em segundo plano
+  responder(res, 202, { ok: true });
+});
+
+rota("GET", "/api/admin/egestor/auditoria", async (req, res) => {
+  await exigirUsuario(req);
+  responder(res, 200, await auditoria.gerar());
+});
+
+// Planilha para o contador (abre direto no Excel)
+rota("GET", "/api/admin/egestor/auditoria.csv", async (req, res) => {
+  await exigirUsuario(req);
+  const { itens } = await auditoria.gerar();
+  const cel = (v) => `"${String(v ?? "").replace(/"/g, '""')}"`;
+  const num = (v) => (v === null || v === undefined || v === "" ? "" : String(v).replace(".", ","));
+  const linhas = [["Código eGestor", "Código próprio", "Descrição", "Unidade", "EAN", "NCM", "CEST", "Origem", "Grupo tributário",
+    "Preço custo", "Preço venda", "Estoque", "Produto no site", "Preço no site", "Alertas"].map(cel).join(";")];
+  for (const i of itens) {
+    linhas.push([i.codigo, i.codigoProprio, i.descricao, i.unidade, i.ean, i.ncm, i.cest, i.origem, i.grupo,
+      num(i.precoCusto), num(i.precoVenda), num(i.estoque), i.noSite ? i.noSite.nome + (i.noSite.descricao ? " " + i.noSite.descricao : "") : "",
+      i.noSite ? num(i.noSite.preco) : "", i.alertas.map((a) => a.texto).join(" | ")].map(cel).join(";"));
+  }
+  const hoje = new Date().toISOString().slice(0, 10);
+  res.writeHead(200, {
+    "Content-Type": "text/csv; charset=utf-8",
+    "Content-Disposition": `attachment; filename="auditoria-produtos-${hoje}.csv"`,
+    "Cache-Control": "no-store",
+  });
+  res.end("\uFEFF" + linhas.join("\r\n"));
+});
+
 // ------------------------------------------------------------------ servidor
 
 const servidor = http.createServer(async (req, res) => {
@@ -304,7 +346,7 @@ const servidor = http.createServer(async (req, res) => {
 });
 
 iniciar()
-  .then(() => servidor.listen(PORTA, () => console.log(`API ouvindo na porta ${PORTA}`)))
+  .then(() => servidor.listen(PORTA, () => { console.log(`API ouvindo na porta ${PORTA}`); egestor.agendar(); }))
   .catch((e) => { console.error("Falha ao iniciar:", e); process.exit(1); });
 
 for (const sinal of ["SIGTERM", "SIGINT"]) {

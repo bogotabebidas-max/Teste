@@ -86,3 +86,23 @@ CREATE TABLE IF NOT EXISTS sessoes (
   usuario_id  INT NOT NULL REFERENCES usuarios(id) ON DELETE CASCADE,
   expira_em   TIMESTAMPTZ NOT NULL
 );
+
+-- Integração eGestor (somente leitura nesta etapa)
+CREATE TABLE IF NOT EXISTS egestor_produtos (
+  codigo           INT PRIMARY KEY,
+  dados            JSONB NOT NULL,
+  sincronizado_em  TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+CREATE TABLE IF NOT EXISTS egestor_grupos_trib (
+  codigo     INT PRIMARY KEY,
+  descricao  TEXT NOT NULL DEFAULT ''
+);
+CREATE TABLE IF NOT EXISTS integracao_log (
+  id        SERIAL PRIMARY KEY,
+  tipo      TEXT NOT NULL,
+  inicio    TIMESTAMPTZ NOT NULL DEFAULT now(),
+  fim       TIMESTAMPTZ,
+  ok        BOOLEAN,
+  mensagem  TEXT NOT NULL DEFAULT ''
+);
+ALTER TABLE produtos ADD COLUMN IF NOT EXISTS egestor_codigo INT;
