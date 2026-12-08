@@ -296,3 +296,10 @@ button:disabled { opacity: .6; cursor: wait; }
 @keyframes preenchido { from { background: #fff6c2; } to { background: #fff; } }
 .linha-cep label, .linha-numero label { min-width: 0; }
 .linha-cep input, .linha-numero input { width: 100%; min-width: 0; box-sizing: border-box; }
+
+/* Promoção, esgotado e limite por pedido */
+.preco-de { display: block; font-weight: 400; font-size: 12px; color: var(--suave); }
+.produto.esgotado img, .produto.esgotado .sem-foto { filter: grayscale(1); opacity: .55; }
+.produto.esgotado .produto-nome, .produto.esgotado .preco { color: var(--suave); }
+.selo-esgotado { font-size: 12px; font-weight: 700; color: var(--erro); background: #fbeceb; border-radius: 999px; padding: 4px 10px; }
+.qtd button:disabled { opacity: .35; cursor: not-allowed; }

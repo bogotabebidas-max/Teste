@@ -15,6 +15,7 @@ services:
       - ./site:/srv:ro
       - caddy_data:/data
       - caddy_config:/config
+      - imagens:/imagens:ro
     depends_on:
       - api
 
@@ -30,6 +31,8 @@ services:
       PGUSER: bogota
       PGDATABASE: bogota
       TZ: America/Sao_Paulo
+    volumes:
+      - imagens:/app/imagens
     depends_on:
       db:
         condition: service_healthy
@@ -54,3 +57,4 @@ volumes:
   caddy_data:
   caddy_config:
   db_data:
+  imagens:

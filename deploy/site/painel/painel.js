@@ -1,4 +1,4 @@
-// Central da loja: login, pedidos em tempo real e cadastro de produtos.
+// Central da loja: login, pedidos em tempo real e navegação entre os módulos.
 (function () {
   "use strict";
 
@@ -18,7 +18,6 @@
 
   let usuario = null;
   let pedidos = new Map(); // numero -> pedido
-  let produtos = [];
   let eventos = null;
   const recemChegados = new Set();
 
@@ -77,7 +76,6 @@
     renderPedidos();
     await carregarOrcamentos();
     conectarEventos();
-    carregarProdutos();
   }
 
   const ABAS_CONFIG = ["entrega", "horario", "pagamentos", "egestor"];
@@ -233,6 +231,7 @@
       if (aba.dataset.aba === "entrega") window.Entrega.carregar(usuario.papel === "admin");
       if (aba.dataset.aba === "horario") window.Horario.carregar(usuario.papel === "admin");
       if (aba.dataset.aba === "pagamentos") window.Pagamentos.carregar();
+      if (aba.dataset.aba === "produtos") window.Produtos.carregar(usuario);
       window.scrollTo(0, 0);
     }
   });
@@ -296,62 +295,6 @@
     } catch (e) { alert(e.message); }
   });
 
-  // ------------------------------------------------------------ produtos
-  const FISCAIS = ["ean", "ncm", "cest", "cfop", "csosn"];
-
-  async function carregarProdutos() {
-    produtos = await api("/admin/produtos");
-    const cats = [...new Set(produtos.map((p) => p.categoria).filter(Boolean))];
-    $("#p-cat").innerHTML = `<option value="">Todas as categorias</option>` + cats.map((c) => `<option>${esc(c)}</option>`).join("");
-    if (usuario.papel !== "admin") $("#aviso-produtos").textContent = "Somente administradores podem alterar produtos.";
-    renderProdutos();
-  }
-
-  function renderProdutos() {
-    const termo = normal($("#p-busca").value.trim());
-    const cat = $("#p-cat").value;
-    const filtro = $("#p-filtro").value;
-    const lista = produtos.filter((p) =>
-      (!cat || p.categoria === cat) &&
-      (!termo || normal(p.nome + " " + p.descricao + " " + (p.ean || "")).includes(termo)) &&
-      (filtro !== "fiscal" || ["ncm", "cfop", "csosn"].some((f) => !p[f])) &&
-      (filtro !== "inativos" || !p.ativo));
-    const ro = usuario.papel !== "admin" ? " disabled" : "";
-    $("#p-lista").innerHTML = lista.map((p) => `<tr data-id="${p.id}" class="${p.ativo ? "" : "inativo"}">
-      <td><input type="checkbox" data-campo="ativo" ${p.ativo ? "checked" : ""}${ro} aria-label="Mostrar na loja"></td>
-      <td>${esc(p.nome)}${p.descricao ? ` <small class="nota">${esc(p.descricao)}</small>` : ""}</td>
-      <td>${esc(p.categoria)}</td>
-      <td class="num"><input data-campo="preco" inputmode="decimal" value="${Number(p.preco).toFixed(2).replace(".", ",")}"${ro}></td>
-      ${FISCAIS.map((f) => `<td><input data-campo="${f}" class="vazio-fiscal" placeholder="pendente" value="${esc(p[f] || "")}"${ro}></td>`).join("")}
-    </tr>`).join("");
-    $("#p-contagem").textContent = `${lista.length} de ${produtos.length} produtos`;
-  }
-
-  // Salva ao sair do campo (ou ao marcar/desmarcar "Na loja")
-  $("#p-lista").addEventListener("change", async (ev) => {
-    const el = ev.target.closest("[data-campo]");
-    if (!el) return;
-    const tr = el.closest("tr");
-    const prod = produtos.find((p) => String(p.id) === tr.dataset.id);
-    const campo = el.dataset.campo;
-    let valor = el.type === "checkbox" ? el.checked : el.value.trim();
-    if (campo === "preco") valor = Number(String(valor).replace(/\./g, "").replace(",", "."));
-    el.classList.remove("salvo", "falhou");
-    try {
-      await api("/admin/produtos/" + prod.id, { method: "PATCH", body: JSON.stringify({ [campo]: valor }) });
-      prod[campo] = campo === "ativo" ? valor : campo === "preco" ? valor : (valor || null);
-      if (campo === "ativo") tr.classList.toggle("inativo", !valor);
-      if (campo === "preco") el.value = valor.toFixed(2).replace(".", ",");
-      el.classList.add("salvo");
-      setTimeout(() => el.classList.remove("salvo"), 1500);
-    } catch (e) {
-      el.classList.add("falhou");
-      alert(e.message);
-    }
-  });
-  $("#p-busca").addEventListener("input", renderProdutos);
-  $("#p-cat").addEventListener("change", renderProdutos);
-  $("#p-filtro").addEventListener("change", renderProdutos);
 
   // ------------------------------------------------------------- eGestor
   let auditoria = null;

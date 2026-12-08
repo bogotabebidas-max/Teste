@@ -60,6 +60,17 @@
     const img = p.imagem
       ? `<img src="${esc(p.imagem)}" alt="" loading="lazy" onerror="this.replaceWith(Object.assign(document.createElement('div'),{className:'sem-foto',textContent:'🍾'}))">`
       : `<div class="sem-foto">🍾</div>`;
+    if (p.esgotado) {
+      return `<article class="produto esgotado">
+      ${img}
+      <div class="produto-info">
+        <div class="produto-nome">${esc(p.nome)}</div>
+        ${p.descricao ? `<div class="produto-desc">${esc(p.descricao)}</div>` : ""}
+        <div class="produto-rodape"><span class="preco">${brl(p.preco)}</span><span class="selo-esgotado">Esgotado</span></div>
+      </div>
+    </article>`;
+    }
+    const noLimite = p.qtd_maxima && qtd >= p.qtd_maxima;
     return `<article class="produto">
       ${img}
       <div class="produto-info">
@@ -67,10 +78,10 @@
         ${p.descricao ? `<div class="produto-desc">${esc(p.descricao)}</div>` : ""}
         ${p.gelada ? `<span class="selo">❄ Gelada</span>` : ""}
         <div class="produto-rodape">
-          <span class="preco">${brl(p.preco)}</span>
+          <span class="preco">${p.preco_de ? `<s class="preco-de">${brl(p.preco_de)}</s>` : ""}${brl(p.preco)}</span>
           <div class="qtd" data-id="${esc(p.id)}">
             ${qtd ? `<button type="button" data-acao="menos" aria-label="Remover um">−</button><span>${qtd}</span>` : ""}
-            <button type="button" class="mais" data-acao="mais" aria-label="Adicionar">+</button>
+            <button type="button" class="mais" data-acao="mais" aria-label="Adicionar"${noLimite ? ` disabled title="Máximo de ${p.qtd_maxima} por pedido"` : ""}>+</button>
           </div>
         </div>
       </div>
@@ -82,7 +93,7 @@
     $("#banner").hidden = Boolean(termo);
     $("#eventos").hidden = Boolean(termo);
     const lista = termo
-      ? produtos.filter((p) => normal(p.nome + " " + p.descricao + " " + p.categoria).includes(termo))
+      ? produtos.filter((p) => normal(p.nome + " " + p.descricao + " " + p.categoria + " " + (p.tags || []).join(" ")).includes(termo))
       : produtos;
     const html = categorias
       .map((c, i) => {
@@ -103,14 +114,17 @@
   // ---------- Sacola ----------
   function itensSacola() {
     return Object.entries(sacola)
-      .filter(([id, q]) => q > 0 && porId.has(id))
+      .filter(([id, q]) => q > 0 && porId.has(id) && !porId.get(id).esgotado)
       .map(([id, q]) => ({ produto: porId.get(id), qtd: q }));
   }
   function subtotal() {
     return itensSacola().reduce((s, i) => s + i.produto.preco * i.qtd, 0);
   }
   function alterar(id, delta) {
-    sacola[id] = Math.max(0, (sacola[id] || 0) + delta);
+    const p = porId.get(String(id));
+    if (delta > 0 && p && p.esgotado) return;
+    const max = p && p.qtd_maxima ? p.qtd_maxima : 99;
+    sacola[id] = Math.min(max, Math.max(0, (sacola[id] || 0) + delta));
     if (!sacola[id]) delete sacola[id];
     salvar(CHAVE_SACOLA, sacola);
     atualizarTudo();
@@ -126,7 +140,7 @@
           <div class="item-nome">${esc(p.nome)}<small>${p.descricao ? esc(p.descricao) + " · " : ""}${brl(p.preco)}</small></div>
           <div class="qtd" data-id="${esc(p.id)}">
             <button type="button" data-acao="menos" aria-label="Remover um">−</button><span>${q}</span>
-            <button type="button" class="mais" data-acao="mais" aria-label="Adicionar">+</button>
+            <button type="button" class="mais" data-acao="mais" aria-label="Adicionar"${p.qtd_maxima && q >= p.qtd_maxima ? ` disabled title="Máximo de ${p.qtd_maxima} por pedido"` : ""}>+</button>
           </div>
         </div>`).join("")
       : `<p class="vazio">Sua sacola está vazia.</p>`;

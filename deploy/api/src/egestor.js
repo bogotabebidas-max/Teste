@@ -75,6 +75,12 @@ async function sincronizarProdutos() {
            ON CONFLICT (codigo) DO UPDATE SET dados = EXCLUDED.dados, sincronizado_em = now()`, [p.codigo, p]);
       }
       await cliente.query("DELETE FROM egestor_produtos WHERE NOT (codigo = ANY($1))", [vistos]);
+      // Estoque dos produtos ligados ao eGestor (só onde a loja controla estoque)
+      await cliente.query(
+        `UPDATE produtos p SET estoque = (e.dados->>'estoque')::numeric
+         FROM egestor_produtos e
+         WHERE e.codigo = p.egestor_codigo AND p.controlar_estoque
+           AND e.dados->>'estoque' ~ '^-?[0-9]+(\\.[0-9]+)?$'`);
       await cliente.query("COMMIT");
     } catch (e) {
       await cliente.query("ROLLBACK");

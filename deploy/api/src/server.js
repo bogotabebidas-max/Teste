@@ -10,6 +10,7 @@ const entrega = require("./entrega");
 const horario = require("./horario");
 const pix = require("./pix");
 const geo = require("./geo");
+const produtos = require("./produtos");
 
 const PORTA = Number(process.env.PORT || 3000);
 const STATUS = ["novo", "preparo", "saiu", "entregue", "cancelado"];
@@ -129,9 +130,11 @@ rota("GET", "/api/saude", async (req, res) => {
 rota("GET", "/api/catalogo", async (req, res) => {
   const { rows: cats } = await pool.query("SELECT id, nome FROM categorias WHERE ativa ORDER BY ordem, nome");
   const { rows: prods } = await pool.query(
-    `SELECT p.id, p.nome, p.descricao, c.nome AS categoria, p.preco, p.gelada, p.imagem
+    `SELECT p.id, p.nome, p.descricao, c.nome AS categoria, ${produtos.SQL_PRECO_FINAL} AS preco,
+            CASE WHEN ${produtos.SQL_PRECO_FINAL} < p.preco THEN p.preco END AS preco_de,
+            p.gelada, p.imagem, ${produtos.SQL_ESGOTADO} AS esgotado, p.qtd_maxima, p.tags
      FROM produtos p JOIN categorias c ON c.id = p.categoria_id
-     WHERE p.ativo AND c.ativa ORDER BY c.ordem, p.nome`);
+     WHERE p.ativo AND c.ativa ORDER BY c.ordem, ${produtos.SQL_ESGOTADO}, p.nome`);
   const usadas = new Set(prods.map((p) => p.categoria));
   responder(res, 200, { categorias: cats.map((c) => c.nome).filter((n) => usadas.has(n)), produtos: prods });
 });
@@ -210,9 +213,14 @@ rota("POST", "/api/pedidos", async (req, res) => {
 
   // Preços sempre do banco, nunca do navegador
   const { rows: prods } = await pool.query(
-    `SELECT p.id, p.nome, p.descricao, p.preco FROM produtos p JOIN categorias c ON c.id = p.categoria_id
+    `SELECT p.id, p.nome, p.descricao, ${produtos.SQL_PRECO_FINAL} AS preco, ${produtos.SQL_ESGOTADO} AS esgotado, p.qtd_maxima
+     FROM produtos p JOIN categorias c ON c.id = p.categoria_id
      WHERE p.id = ANY($1) AND p.ativo AND c.ativa`, [[...qtds.keys()]]);
   if (prods.length !== qtds.size) throw new ErroHttp(409, "Algum produto da sacola não está mais disponível. Atualize a página.");
+  for (const p of prods) {
+    if (p.esgotado) throw new ErroHttp(409, `${p.nome} acabou de esgotar. Tire da sacola para continuar.`);
+    if (p.qtd_maxima && qtds.get(p.id) > p.qtd_maxima) throw new ErroHttp(400, `${p.nome}: no máximo ${p.qtd_maxima} por pedido.`);
+  }
   const subtotal = Math.round(prods.reduce((s, p) => s + p.preco * qtds.get(p.id), 0) * 100) / 100;
   if (tipo === "entrega" && subtotal < cfgEntrega.pedidoMinimo) {
     throw new ErroHttp(400, `O pedido mínimo para entrega é ${cfgEntrega.pedidoMinimo.toLocaleString("pt-BR", { style: "currency", currency: "BRL" })}.`);
@@ -346,32 +354,63 @@ rota("GET", "/api/admin/eventos", async (req, res) => {
 });
 
 // Central: produtos
+async function comProduto(fn) {
+  try { return await fn(); } catch (e) { throw e instanceof produtos.ErroProduto ? new ErroHttp(e.status, e.message) : e; }
+}
 rota("GET", "/api/admin/produtos", async (req, res) => {
   await exigirUsuario(req);
-  const { rows } = await pool.query(
-    `SELECT p.id, p.codigo_origem, p.nome, p.descricao, c.nome AS categoria, p.preco, p.gelada, p.ativo,
-            p.ean, p.ncm, p.cest, p.cfop, p.csosn, p.origem
-     FROM produtos p LEFT JOIN categorias c ON c.id = p.categoria_id ORDER BY c.ordem, p.nome`);
-  responder(res, 200, rows);
+  responder(res, 200, await produtos.listar());
 });
-
+rota("GET", "/api/admin/produtos/opcoes", async (req, res) => {
+  await exigirUsuario(req);
+  responder(res, 200, await produtos.opcoes());
+});
+rota("GET", "/api/admin/produtos/egestor", async (req, res, p, url) => {
+  await exigirUsuario(req);
+  responder(res, 200, await produtos.buscarEgestor(url.searchParams.get("busca")));
+});
+rota("GET", "/api/admin/produtos/egestor/:codigo", async (req, res, p) => {
+  await exigirUsuario(req);
+  responder(res, 200, await comProduto(() => produtos.dadosEgestor(p.codigo)));
+});
+rota("GET", "/api/admin/produtos/imagens", async (req, res) => {
+  await exigirUsuario(req, "admin");
+  responder(res, 200, await produtos.statusImportacao());
+});
+rota("POST", "/api/admin/produtos/imagens/importar", async (req, res) => {
+  await exigirUsuario(req, "admin");
+  responder(res, 202, await produtos.importarImagens());
+});
+rota("POST", "/api/admin/produtos", async (req, res) => {
+  await exigirUsuario(req, "admin");
+  const b = await lerJson(req, 16 * 1024);
+  responder(res, 201, await comProduto(() => produtos.salvar(null, b)));
+});
+rota("GET", "/api/admin/produtos/:id", async (req, res, p) => {
+  await exigirUsuario(req);
+  responder(res, 200, await comProduto(() => produtos.obter(Number(p.id) || 0)));
+});
 rota("PATCH", "/api/admin/produtos/:id", async (req, res, p) => {
   await exigirUsuario(req, "admin");
-  const b = await lerJson(req, 4096);
-  const campos = [], valores = [];
-  if (b.preco !== undefined) {
-    const v = Number(b.preco);
-    if (!Number.isFinite(v) || v < 0 || v > 99999) throw new ErroHttp(400, "Preço inválido.");
-    valores.push(Math.round(v * 100) / 100); campos.push(`preco = $${valores.length}`);
+  const b = await lerJson(req, 16 * 1024);
+  responder(res, 200, await comProduto(() => produtos.salvar(Number(p.id) || 0, b)));
+});
+// Foto: corpo da requisição é a imagem (a central já reduz antes de enviar)
+rota("PUT", "/api/admin/produtos/:id/imagem", async (req, res, p) => {
+  await exigirUsuario(req, "admin");
+  const partes = [];
+  let tamanho = 0;
+  for await (const parte of req) {
+    tamanho += parte.length;
+    if (tamanho > 3 * 1024 * 1024) throw new ErroHttp(413, "Foto muito grande (máximo 3 MB).");
+    partes.push(parte);
   }
-  if (b.ativo !== undefined) { valores.push(Boolean(b.ativo)); campos.push(`ativo = $${valores.length}`); }
-  for (const f of ["ean", "ncm", "cest", "cfop", "csosn", "origem"]) {
-    if (b[f] !== undefined) { valores.push(texto(b[f] ?? "", 20, false, f) || null); campos.push(`${f} = $${valores.length}`); }
-  }
-  if (!campos.length) throw new ErroHttp(400, "Nada para alterar.");
-  valores.push(Number(p.id));
-  const { rowCount } = await pool.query(`UPDATE produtos SET ${campos.join(", ")}, atualizado_em = now() WHERE id = $${valores.length}`, valores);
-  if (!rowCount) throw new ErroHttp(404, "Produto não encontrado.");
+  const url = await comProduto(() => produtos.gravarImagem(Number(p.id) || 0, Buffer.concat(partes)));
+  responder(res, 200, { imagem: url });
+});
+rota("DELETE", "/api/admin/produtos/:id/imagem", async (req, res, p) => {
+  await exigirUsuario(req, "admin");
+  await comProduto(() => produtos.removerImagem(Number(p.id) || 0));
   responder(res, 200, { ok: true });
 });
 

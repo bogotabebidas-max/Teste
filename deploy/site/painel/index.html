@@ -21,6 +21,95 @@
   .abas button:hover { background: rgba(255,255,255,.08); color: #fff; }
   .abas button.ativa { background: var(--amarelo); color: var(--marca); font-weight: 600; }
   .abas .contador { margin-left: auto; }
+  /* Produtos */
+  .prod-novo { margin-left: auto; border: 0; border-radius: 10px; padding: 9px 16px; background: var(--marca); color: #fff; font-weight: 700; }
+  .botao-aviso { margin-left: 8px; border: 0; border-radius: 8px; padding: 6px 12px; background: var(--marca); color: #fff; font-weight: 600; }
+  .prod-lista { display: flex; flex-direction: column; background: #fff; border: 1px solid var(--borda); border-radius: var(--raio); overflow: hidden; }
+  .prod-linha { display: grid; grid-template-columns: 44px 56px minmax(0, 1fr) auto; gap: 12px; align-items: center; padding: 10px 14px; border-bottom: 1px solid var(--borda); cursor: pointer; }
+  .prod-linha:last-child { border-bottom: 0; }
+  .prod-linha:hover { background: #faf9f7; }
+  .prod-linha.fora > :not(.prod-sw) { opacity: .5; }
+  .prod-linha img, .prod-sem-foto { width: 56px; height: 56px; border-radius: 10px; object-fit: contain; background: #f4f2ef; display: grid; place-items: center; font-size: 22px; }
+  .prod-nome { font-weight: 600; }
+  .prod-nome small { font-weight: 400; color: var(--suave); }
+  .prod-meta { font-size: 13px; color: var(--suave); margin-top: 3px; display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+  .chip { display: inline-block; white-space: nowrap; font-size: 11.5px; font-weight: 600; border-radius: 999px; padding: 2px 8px; background: #eef0f4; color: #4a5063; }
+  .chip-ok { background: #e6f5ec; color: var(--ok); }
+  .chip-alerta { background: #fff3dc; color: #8a5a00; }
+  .chip-erro { background: #fbeceb; color: var(--erro); }
+  .chip-promo { background: #fde8e8; color: #b3261e; }
+  .prod-preco { text-align: right; font-weight: 700; white-space: nowrap; }
+  .prod-preco s { display: block; font-weight: 400; font-size: 12px; color: var(--suave); }
+  .prod-sw { position: relative; width: 40px; height: 22px; }
+  .prod-sw input { appearance: none; width: 40px; height: 22px; border-radius: 999px; background: #cfd3dc; margin: 0; cursor: pointer; transition: background .15s; }
+  .prod-sw input::after { content: ""; position: absolute; top: 3px; left: 3px; width: 16px; height: 16px; border-radius: 50%; background: #fff; transition: left .15s; }
+  .prod-sw input:checked { background: var(--ok); }
+  .prod-sw input:checked::after { left: 21px; }
+  .prod-sw input:disabled { cursor: default; opacity: .6; }
+  .gaveta-fundo { position: fixed; inset: 0; background: rgba(15, 23, 42, .35); z-index: 40; }
+  .gaveta { position: fixed; top: 0; right: 0; bottom: 0; width: min(760px, 100vw); background: #fff; z-index: 41; display: flex; flex-direction: column; box-shadow: -8px 0 30px rgba(0,0,0,.15); }
+  .gaveta[hidden], .gaveta-fundo[hidden] { display: none; }
+  .gaveta-topo { display: flex; align-items: center; justify-content: space-between; padding: 18px 22px 10px; }
+  .gaveta-topo h2 { margin: 0; font-size: 21px; }
+  .gaveta-fechar { background: none; border: 0; font-size: 20px; color: var(--suave); padding: 4px 8px; }
+  .gaveta-abas { display: flex; gap: 4px; padding: 0 18px; border-bottom: 1px solid var(--borda); overflow-x: auto; }
+  .gaveta-abas button { background: none; border: 0; border-bottom: 2px solid transparent; padding: 10px 10px; color: var(--suave); font-size: 15px; white-space: nowrap; }
+  .gaveta-abas button.ativa { color: var(--marca); border-bottom-color: var(--marca); font-weight: 600; }
+  .pg-pend { display: inline-block; min-width: 18px; padding: 0 5px; border-radius: 999px; background: var(--erro); color: #fff; font-size: 11px; font-weight: 700; text-align: center; }
+  .gaveta-corpo { flex: 1; overflow-y: auto; padding: 18px 22px 24px; }
+  .gaveta-corpo > div { display: flex; flex-direction: column; gap: 14px; }
+  .gaveta-corpo > div[hidden] { display: none; }
+  .gaveta-corpo label { display: flex; flex-direction: column; gap: 5px; font-size: 14px; font-weight: 600; min-width: 0; }
+  .gaveta-corpo input:not([type=checkbox]), .gaveta-corpo select, .gaveta-corpo textarea { border: 1px solid var(--borda); border-radius: 10px; padding: 10px 12px; font: inherit; font-weight: 400; background: #fff; min-width: 0; }
+  .gaveta-corpo input:focus, .gaveta-corpo select:focus, .gaveta-corpo textarea:focus { outline: 2px solid var(--marca); outline-offset: -1px; }
+  .gaveta-corpo :disabled { background: #f6f5f3; color: #555; }
+  .gaveta-corpo small { font-weight: 400; color: var(--suave); font-size: 12px; }
+  .gaveta-corpo small.eg { font-family: ui-monospace, monospace; font-size: 11px; color: #9aa0ad; }
+  .gaveta-corpo label.campo-erro input, .gaveta-corpo label.campo-erro select { border-color: var(--erro); background: #fffafa; }
+  .pg-chaves { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+  .gaveta-corpo label.pg-chave { flex-direction: row; align-items: flex-start; gap: 10px; border: 1px solid var(--borda); border-radius: 12px; padding: 12px; cursor: pointer; }
+  .gaveta-corpo label.pg-chave:has(input:checked) { border-color: var(--marca); background: #eef3fb; }
+  .pg-chave input { width: 18px; height: 18px; margin-top: 2px; flex: none; accent-color: var(--marca); }
+  .pg-chave span { display: flex; flex-direction: column; gap: 2px; }
+  .pg-duas { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+  .pg-tres { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; }
+  .pg-larga { grid-column: 1 / -1; }
+  .pg-calc { margin: -4px 0 0; font-size: 14px; color: var(--suave); }
+  .pg-calc strong { color: var(--texto); }
+  .pg-foto { display: flex; gap: 16px; align-items: center; border: 1px dashed var(--borda); border-radius: 12px; padding: 12px; }
+  .pg-foto-img { width: 110px; height: 110px; border-radius: 10px; background: #f4f2ef; display: grid; place-items: center; font-size: 34px; flex: none; overflow: hidden; }
+  .pg-foto-img img { width: 100%; height: 100%; object-fit: contain; }
+  .pg-foto .nota { margin: 4px 0 8px; font-size: 13px; }
+  .pg-foto-botoes { display: flex; gap: 12px; align-items: center; }
+  .gaveta-corpo label.botao-sec { display: inline-block; border: 1px solid var(--marca); color: var(--marca); border-radius: 10px; padding: 7px 14px; cursor: pointer; font-weight: 600; }
+  .botao-link { background: none; border: 0; color: var(--erro); text-decoration: underline; padding: 0; }
+  .pg-egestor { border: 1px solid var(--borda); border-radius: 12px; padding: 12px 14px; background: #faf9f7; font-size: 14px; display: flex; flex-direction: column; gap: 8px; }
+  .pg-egestor .linha { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+  .pg-egestor button { border: 1px solid var(--marca); background: #fff; color: var(--marca); border-radius: 8px; padding: 6px 12px; font-weight: 600; }
+  .pg-egestor button.principal { background: var(--marca); color: #fff; }
+  .pg-egestor input { flex: 1; min-width: 180px; }
+  .pg-eg-res { list-style: none; margin: 0; padding: 0; max-height: 220px; overflow: auto; border: 1px solid var(--borda); border-radius: 10px; background: #fff; }
+  .pg-eg-res li { padding: 8px 10px; border-bottom: 1px solid var(--borda); display: flex; justify-content: space-between; gap: 10px; cursor: pointer; }
+  .pg-eg-res li:hover { background: #eef3fb; }
+  .pg-eg-res li.usado { opacity: .55; cursor: not-allowed; }
+  .pg-eg-res small { color: var(--suave); }
+  .pg-alertas { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+  .pg-alertas li { font-size: 13.5px; border-radius: 8px; padding: 7px 10px; }
+  .pg-alertas .al-erro { background: #fbeceb; color: var(--erro); }
+  .pg-alertas .al-atencao { background: #fff3dc; color: #8a5a00; }
+  .pg-alertas .al-info { background: #eef3fb; color: var(--marca); }
+  .pg-alertas .al-ok { background: #e6f5ec; color: var(--ok); }
+  .gaveta-rodape { display: grid; grid-template-columns: 1fr 1fr; }
+  .gaveta-rodape button { border: 0; padding: 16px; font-size: 16px; font-weight: 700; background: #eef0f4; color: var(--texto); }
+  .gaveta-rodape button.principal { background: var(--marca); color: #fff; }
+  .gaveta-rodape button:disabled { opacity: .6; }
+  @media (max-width: 700px) {
+    .prod-linha { grid-template-columns: 44px 48px minmax(0, 1fr); }
+    .prod-linha .prod-preco { grid-column: 3; text-align: left; }
+    .prod-linha img, .prod-sem-foto { width: 48px; height: 48px; }
+    .pg-chaves, .pg-tres, .pg-duas { grid-template-columns: 1fr; }
+    .gaveta-corpo { padding: 14px; }
+  }
   .cfg-titulo { margin: 4px 0 18px; font-size: 24px; color: var(--texto); }
   .cfg-grade { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 18px; }
   .cfg-card { position: relative; display: flex; flex-direction: column; align-items: center; gap: 10px; text-align: center; background: #fff; border: 1px solid var(--borda); border-radius: 14px; padding: 28px 20px 24px; color: var(--texto); font: inherit; cursor: pointer; transition: box-shadow .15s, border-color .15s, transform .15s; }
@@ -525,25 +614,24 @@
     </section>
 
     <section id="aba-produtos" hidden>
-      <div class="aviso" id="aviso-produtos">
-        Os campos fiscais (EAN, NCM, CEST, CFOP, CSOSN) vazios serão preenchidos com o cadastro do Sphera depois da auditoria.
-      </div>
+      <div class="cfg-cabeca"><h2>Produtos</h2><span class="nota" id="p-contagem"></span>
+        <button type="button" class="prod-novo" id="p-novo" hidden>+ Novo produto</button></div>
+      <div class="aviso" id="p-fotos" hidden></div>
       <div class="ferramentas">
-        <input id="p-busca" type="search" placeholder="Buscar produto">
-        <select id="p-cat"><option value="">Todas as categorias</option></select>
-        <select id="p-filtro">
+        <input id="p-busca" type="search" placeholder="Buscar por nome, código de barras ou código próprio">
+        <select id="p-cat" aria-label="Categoria"><option value="">Todas as categorias</option></select>
+        <select id="p-filtro" aria-label="Filtro">
           <option value="">Todos</option>
-          <option value="fiscal">Fiscal incompleto</option>
-          <option value="inativos">Fora da loja</option>
+          <option value="loja">Na loja</option>
+          <option value="fora">Fora da loja</option>
+          <option value="esgotado">Esgotados</option>
+          <option value="promo">Em promoção</option>
+          <option value="fiscal">Fiscal pendente</option>
+          <option value="semfoto">Sem foto</option>
+          <option value="semegestor">Sem ligação com o eGestor</option>
         </select>
       </div>
-      <div class="tabela-wrap">
-        <table>
-          <thead><tr><th>Na loja</th><th>Produto</th><th>Categoria</th><th class="num">Preço</th><th>EAN</th><th>NCM</th><th>CEST</th><th>CFOP</th><th>CSOSN</th></tr></thead>
-          <tbody id="p-lista"></tbody>
-        </table>
-      </div>
-      <p class="nota" id="p-contagem"></p>
+      <div class="prod-lista" id="p-lista"></div>
     </section>
     <section id="aba-egestor" hidden>
       <div class="cfg-cabeca"><button type="button" class="cfg-voltar" data-aba="configuracoes">← Configurações</button><h2>Integração eGestor</h2></div>
@@ -577,12 +665,97 @@
   </main>
 </div>
 
+
+  <!-- Edição de produto -->
+  <div class="gaveta-fundo" id="pg-fundo" hidden></div>
+  <aside class="gaveta" id="pg" hidden aria-labelledby="pg-titulo" role="dialog" aria-modal="true">
+    <header class="gaveta-topo">
+      <h2 id="pg-titulo">Editando produto</h2>
+      <button type="button" class="gaveta-fechar" id="pg-fechar" aria-label="Fechar">✕</button>
+    </header>
+    <nav class="gaveta-abas" role="tablist">
+      <button type="button" role="tab" data-pg-aba="loja" class="ativa">Loja</button>
+      <button type="button" role="tab" data-pg-aba="preco">Preço e estoque</button>
+      <button type="button" role="tab" data-pg-aba="fiscal">Fiscal (eGestor) <span class="pg-pend" id="pg-pend" hidden></span></button>
+    </nav>
+    <form id="pg-form" class="gaveta-corpo" novalidate>
+      <div data-pg-painel="loja">
+        <div class="pg-chaves">
+          <label class="pg-chave"><input type="checkbox" name="ativo"><span><strong>Mostrar na loja</strong><small>Aparece no cardápio do delivery</small></span></label>
+          <label class="pg-chave"><input type="checkbox" name="esgotado"><span><strong>Esgotado</strong><small>Aparece, mas não dá para pedir</small></span></label>
+          <label class="pg-chave"><input type="checkbox" name="gelada"><span><strong>❄ Gelada</strong><small>Mostra o selo "Gelada"</small></span></label>
+        </div>
+        <label>Categoria
+          <select name="categoria_id" required></select>
+        </label>
+        <label id="pg-nova-cat" hidden>Nome da nova categoria<input name="nova_categoria" maxlength="60"></label>
+        <label>Nome<input name="nome" required maxlength="120"></label>
+        <label>Descrição<textarea name="descricao" rows="2" maxlength="300" placeholder="Ex.: 355ml, sabor, o que vem no combo"></textarea></label>
+        <div class="pg-foto">
+          <div class="pg-foto-img" id="pg-foto-img"></div>
+          <div>
+            <strong>Foto</strong>
+            <p class="nota" id="pg-foto-nota">JPG, PNG ou WebP. A central reduz a foto antes de enviar.</p>
+            <div class="pg-foto-botoes">
+              <label class="botao-sec" id="pg-foto-trocar">Escolher foto<input type="file" accept="image/*" id="pg-foto-arquivo" hidden></label>
+              <button type="button" class="botao-link" id="pg-foto-remover">Remover</button>
+            </div>
+          </div>
+        </div>
+        <div class="pg-duas">
+          <label>Palavras de busca<input name="tags" placeholder="ex.: breja, cerva, heineken" maxlength="400"><small>Separadas por vírgula. Ajudam o cliente a achar pela busca.</small></label>
+          <label>Limite por pedido<input name="qtd_maxima" inputmode="numeric" placeholder="sem limite"><small>Útil em promoções.</small></label>
+        </div>
+      </div>
+
+      <div data-pg-painel="preco" hidden>
+        <div class="pg-tres">
+          <label>Preço de venda (R$)<input name="preco" inputmode="decimal" required></label>
+          <label>Preço promocional (R$)<input name="preco_promocional" inputmode="decimal" placeholder="opcional"></label>
+          <label>Preço de custo (R$)<input name="preco_custo" inputmode="decimal" placeholder="opcional"><small class="eg">precoCusto</small></label>
+        </div>
+        <p class="pg-calc" id="pg-calc"></p>
+        <label class="pg-chave"><input type="checkbox" name="controlar_estoque"><span><strong>Controlar estoque</strong><small>Fica "Esgotado" na loja quando o estoque chega a zero. Se o produto estiver ligado ao eGestor, o estoque vem de lá a cada sincronização.</small></span></label>
+        <div class="pg-duas" id="pg-estoque">
+          <label>Estoque atual<input name="estoque" inputmode="decimal"><small class="eg">estoque</small></label>
+          <label>Estoque mínimo<input name="estoque_minimo" inputmode="decimal"><small class="eg">estoqueMinimo</small></label>
+        </div>
+      </div>
+
+      <div data-pg-painel="fiscal" hidden>
+        <div class="pg-egestor" id="pg-egestor"></div>
+        <ul class="pg-alertas" id="pg-alertas"></ul>
+        <div class="pg-duas">
+          <label>Código próprio (SKU)<input name="codigo_proprio" maxlength="30"><small class="eg">codigoProprio</small></label>
+          <label>Código de barras (EAN/GTIN)<input name="ean" inputmode="numeric" maxlength="14" placeholder="ou SEM GTIN"><small class="eg">refEanGtin</small></label>
+          <label>NCM<input name="ncm" inputmode="numeric" maxlength="10" placeholder="8 dígitos"><small class="eg">ncm</small></label>
+          <label>CEST<input name="cest" inputmode="numeric" maxlength="9" placeholder="7 dígitos"><small class="eg">codigoCEST</small></label>
+          <label>Origem da mercadoria<select name="origem"></select><small class="eg">origemFiscal</small></label>
+          <label>Unidade tributada<input name="unidade" list="pg-unidades" maxlength="6"><small class="eg">unidadeTributada</small></label>
+          <label class="pg-larga">Grupo tributário (CFOP / CSOSN)<select name="grupo_tributos"></select><small class="eg">codigoGrupoTributos · os grupos vêm do eGestor</small></label>
+          <label>Exceção da TIPI (EX)<input name="excecao_ipi" inputmode="numeric" maxlength="3"><small class="eg">excecaoIPI</small></label>
+          <label>Benefício fiscal (cBenef)<input name="beneficio_fiscal" maxlength="10"><small class="eg">codigoBeneficioFiscal</small></label>
+          <label>Peso bruto (kg)<input name="peso_bruto" inputmode="decimal"><small class="eg">pesoBruto</small></label>
+          <label>Peso líquido (kg)<input name="peso_liquido" inputmode="decimal"><small class="eg">pesoLiquido</small></label>
+        </div>
+        <label>Informações adicionais na nota<textarea name="anotacoes_nfe" rows="2" maxlength="500"></textarea><small class="eg">anotacoesNFE</small></label>
+        <label>Anotações internas<textarea name="anotacoes_internas" rows="2" maxlength="1000" placeholder="Só a equipe vê"></textarea><small class="eg">anotacoesInternas</small></label>
+        <datalist id="pg-unidades"></datalist>
+      </div>
+      <p class="erro" id="pg-erro" role="alert" hidden></p>
+    </form>
+    <footer class="gaveta-rodape" id="pg-rodape">
+      <button type="button" class="principal" id="pg-salvar">Salvar</button>
+      <button type="button" id="pg-salvar-fechar">Salvar e fechar</button>
+    </footer>
+  </aside>
 <script src="/painel/dashboard.js"></script>
 <script src="/painel/relatorios.js"></script>
 <script src="/painel/entrega.js"></script>
 <script src="/painel/horario.js"></script>
 <script src="/vendor/qrcode.js"></script>
 <script src="/painel/pagamentos.js"></script>
+<script src="/painel/produtos.js"></script>
 <script src="/painel/painel.js"></script>
 </body>
 </html>
