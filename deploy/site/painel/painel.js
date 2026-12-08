@@ -67,8 +67,8 @@
     $("#usuario-nome").textContent = usuario.nome;
     $("#aba-btn-dashboard").hidden = usuario.papel !== "admin";
     $("#aba-btn-relatorios").hidden = usuario.papel !== "admin";
-    $("#aba-btn-entrega").hidden = usuario.papel !== "admin";
-    $("#aba-btn-pagamentos").hidden = usuario.papel !== "admin";
+    $("#cfg-card-entrega").hidden = usuario.papel !== "admin";
+    $("#cfg-card-pagamentos").hidden = usuario.papel !== "admin";
     window.Horario.buscarStatus();
     $("#tela-login").hidden = true;
     $("#tela-central").hidden = false;
@@ -79,6 +79,8 @@
     conectarEventos();
     carregarProdutos();
   }
+
+  const ABAS_CONFIG = ["entrega", "horario", "pagamentos", "egestor"];
 
   // ------------------------------------------------------------- pedidos
   // Mapa para o entregador: ponto exato do celular, se o cliente mandou; senão, o endereço
@@ -220,8 +222,11 @@
     }
     const aba = ev.target.closest("[data-aba]");
     if (aba) {
-      document.querySelectorAll("[data-aba]").forEach((x) => x.classList.toggle("ativa", x === aba));
-      for (const nome of ["pedidos", "dashboard", "relatorios", "entrega", "horario", "pagamentos", "eventos", "produtos", "egestor"]) $("#aba-" + nome).hidden = aba.dataset.aba !== nome;
+      // As telas de configuração ficam dentro de "Configurações" no menu
+      const grupo = ABAS_CONFIG.includes(aba.dataset.aba) ? "configuracoes" : aba.dataset.aba;
+      document.querySelectorAll(".abas [data-aba]").forEach((x) => x.classList.toggle("ativa", x.dataset.aba === grupo));
+      for (const nome of ["pedidos", "dashboard", "relatorios", "configuracoes", ...ABAS_CONFIG, "eventos", "produtos"]) $("#aba-" + nome).hidden = aba.dataset.aba !== nome;
+      window.scrollTo(0, 0);
       if (aba.dataset.aba === "egestor") carregarEgestor();
       if (aba.dataset.aba === "dashboard") window.Dashboard.carregar();
       if (aba.dataset.aba === "relatorios") window.Relatorios.carregar();
