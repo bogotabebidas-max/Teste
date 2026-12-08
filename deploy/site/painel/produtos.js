@@ -380,7 +380,7 @@ window.Produtos = (function () {
     const box = $("#pg-egestor");
     if (egCodigo) {
       box.innerHTML = `<div><strong>Ligado ao eGestor:</strong> #${egCodigo} – ${esc(desc || "produto não encontrado na última sincronização")}</div>
-        ${admin ? `<div class="linha"><button type="button" class="principal botao-eg" data-eg="copiar" data-ico-egestor>Copiar dados fiscais do eGestor</button><button type="button" data-eg="desligar">Desligar</button></div>` : ""}
+        ${admin ? `<div class="linha"><button type="button" class="botao-eg" data-eg="copiar" data-ico-egestor>Copiar dados fiscais do eGestor</button><button type="button" data-eg="desligar">Desligar</button></div>` : ""}
         <p class="nota" id="pg-eg-nota" hidden></p>`;
       window.aplicarIcoEgestor(box);
     } else {

@@ -22,17 +22,19 @@
   .abas button.ativa { background: var(--amarelo); color: var(--marca); font-weight: 600; }
   .abas .contador { margin-left: auto; }
   /* Ícone eGestor (logo + setas de sincronização) */
-  .ico-eg { width: 24px; height: 24px; flex: none; overflow: visible; }
+  .ico-eg { width: 24px; height: 24px; flex: none; overflow: visible; color: var(--marca); }
   .ico-eg .ico-eg-setas { transform-origin: 24px 24px; }
-  .ico-eg.girando .ico-eg-setas, [aria-busy="true"] > .ico-eg .ico-eg-setas { animation: girar-eg 1.1s linear infinite; }
+  .ico-eg.girando .ico-eg-setas, [aria-busy="true"] > .ico-eg .ico-eg-setas { animation: girar-eg 1.2s cubic-bezier(.45, .05, .55, .95) infinite; }
   @keyframes girar-eg { to { transform: rotate(360deg); } }
   @media (prefers-reduced-motion: reduce) { .ico-eg .ico-eg-setas { animation: none !important; } }
-  .cfg-card .ico-eg.ico-eg-card { width: 58px; height: 58px; color: var(--marca); }
-  .botao-eg { display: inline-flex; align-items: center; gap: 8px; border: 0; border-radius: 10px; padding: 8px 14px 8px 10px; background: var(--marca); color: #fff; font-weight: 700; cursor: pointer; }
+  .cfg-card .ico-eg.ico-eg-card { width: 64px; height: 64px; }
+  /* Botão das ações com o eGestor: sempre o mesmo estilo */
+  .botao-eg { display: inline-flex; align-items: center; gap: 9px; border: 1px solid #c9d3e6; border-radius: 10px; padding: 6px 14px 6px 9px; background: #fff; color: var(--marca); font: inherit; font-weight: 600; font-size: 14px; line-height: 1.2; cursor: pointer; transition: border-color .15s, background .15s, box-shadow .15s; }
   .botao-eg .ico-eg { width: 26px; height: 26px; }
-  .botao-eg.secundario { background: #fff; color: var(--marca); border: 1px solid var(--marca); }
-  .botao-eg:disabled { opacity: .7; cursor: default; }
-  .botao-eg[aria-busy="true"] { opacity: 1; }
+  .botao-eg:hover:not(:disabled) { border-color: var(--marca); background: #f5f8fd; box-shadow: 0 1px 4px rgba(0, 56, 147, .12); }
+  .botao-eg:focus-visible { outline: 3px solid var(--amarelo); outline-offset: 2px; }
+  .botao-eg:disabled { opacity: .6; cursor: default; }
+  .botao-eg[aria-busy="true"] { opacity: 1; background: #f5f8fd; }
   /* Produtos */
   #p-sincronizar { margin-left: auto; }
   .prod-novo { margin-left: 8px; border: 0; border-radius: 10px; padding: 9px 16px; background: var(--marca); color: #fff; font-weight: 700; }
@@ -100,7 +102,7 @@
   .pg-egestor .linha { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
   .pg-egestor button { border: 1px solid var(--marca); background: #fff; color: var(--marca); border-radius: 8px; padding: 6px 12px; font-weight: 600; }
   .pg-egestor button.principal { background: var(--marca); color: #fff; }
-  .pg-egestor button.botao-eg { display: inline-flex; padding: 4px 12px 4px 7px; }
+  .pg-egestor button.botao-eg { display: inline-flex; padding: 5px 12px 5px 8px; background: #fff; color: var(--marca); border-color: #c9d3e6; }
   .pg-egestor input { flex: 1; min-width: 180px; }
   .pg-eg-res { list-style: none; margin: 0; padding: 0; max-height: 220px; overflow: auto; border: 1px solid var(--borda); border-radius: 10px; background: #fff; }
   .pg-eg-res li { padding: 8px 10px; border-bottom: 1px solid var(--borda); display: flex; justify-content: space-between; gap: 10px; cursor: pointer; }
@@ -205,7 +207,7 @@
   .eg-barra { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; margin-bottom: 16px; }
   .eg-barra .nota { margin: 0; }
   .eg-barra button, .eg-barra a.botao { border: 0; border-radius: 10px; padding: 9px 14px; font-weight: 600; background: var(--marca); color: #fff; text-decoration: none; font-size: 14px; }
-  .eg-barra .botao-eg { display: inline-flex; padding: 6px 14px 6px 9px; }
+  .eg-barra button.botao-eg { display: inline-flex; padding: 6px 14px 6px 9px; background: #fff; color: var(--marca); border: 1px solid #c9d3e6; }
   .eg-barra a.botao { background: #fff; color: var(--marca); border: 1px solid var(--borda); }
   .alerta { display: inline-block; font-size: 12px; border-radius: 6px; padding: 1px 6px; margin: 1px 2px 1px 0; }
   .alerta.erro { background: #fbeceb; color: var(--erro); }
