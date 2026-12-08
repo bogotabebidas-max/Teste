@@ -68,6 +68,7 @@
     $("#aba-btn-dashboard").hidden = usuario.papel !== "admin";
     $("#aba-btn-relatorios").hidden = usuario.papel !== "admin";
     $("#aba-btn-entrega").hidden = usuario.papel !== "admin";
+    window.Horario.buscarStatus();
     $("#tela-login").hidden = true;
     $("#tela-central").hidden = false;
     const lista = await api("/admin/pedidos");
@@ -144,6 +145,7 @@
       try { const lista = await api("/admin/pedidos"); pedidos = new Map(lista.map((p) => [p.numero, p])); renderPedidos(); await carregarOrcamentos(); } catch { /* ignora */ }
     };
     eventos.onerror = () => $("#conexao").classList.remove("on");
+    eventos.addEventListener("loja", (ev) => window.Horario.atualizarStatus(JSON.parse(ev.data)));
     eventos.addEventListener("orcamento", (ev) => {
       const o = JSON.parse(ev.data);
       const ehNovo = !orcamentos.has(o.numero);
@@ -189,11 +191,12 @@
     const aba = ev.target.closest("[data-aba]");
     if (aba) {
       document.querySelectorAll("[data-aba]").forEach((x) => x.classList.toggle("ativa", x === aba));
-      for (const nome of ["pedidos", "dashboard", "relatorios", "entrega", "eventos", "produtos", "egestor"]) $("#aba-" + nome).hidden = aba.dataset.aba !== nome;
+      for (const nome of ["pedidos", "dashboard", "relatorios", "entrega", "horario", "eventos", "produtos", "egestor"]) $("#aba-" + nome).hidden = aba.dataset.aba !== nome;
       if (aba.dataset.aba === "egestor") carregarEgestor();
       if (aba.dataset.aba === "dashboard") window.Dashboard.carregar();
       if (aba.dataset.aba === "relatorios") window.Relatorios.carregar();
       if (aba.dataset.aba === "entrega") window.Entrega.carregar(usuario.papel === "admin");
+      if (aba.dataset.aba === "horario") window.Horario.carregar(usuario.papel === "admin");
       window.scrollTo(0, 0);
     }
   });

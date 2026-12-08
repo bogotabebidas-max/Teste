@@ -7,6 +7,7 @@ const auditoria = require("./auditoria");
 const dashboard = require("./dashboard");
 const relatorios = require("./relatorios");
 const entrega = require("./entrega");
+const horario = require("./horario");
 
 const PORTA = Number(process.env.PORT || 3000);
 const STATUS = ["novo", "preparo", "saiu", "entregue", "cancelado"];
@@ -132,6 +133,11 @@ rota("GET", "/api/catalogo", async (req, res) => {
   responder(res, 200, { categorias: cats.map((c) => c.nome).filter((n) => usadas.has(n)), produtos: prods });
 });
 
+// Aberto/fechado agora e horário da semana (para a loja)
+rota("GET", "/api/loja", async (req, res) => {
+  responder(res, 200, await horario.publico());
+});
+
 // Bairros atendidos e regras de entrega (para o checkout da loja)
 rota("GET", "/api/entrega", async (req, res) => {
   responder(res, 200, await entrega.publico());
@@ -141,6 +147,8 @@ rota("GET", "/api/entrega", async (req, res) => {
 rota("POST", "/api/pedidos", async (req, res) => {
   limitePedidos(ipDe(req));
   const b = await lerJson(req);
+  const loja = await horario.status();
+  if (!loja.aberto) throw new ErroHttp(409, `A loja está fechada agora (${loja.texto.replace(/^Fechado( no momento)? · /, "").replace(/^volta/, "voltamos").replace(/^abre/, "abrimos")}). Seu pedido não foi enviado.`);
   const tipo = b.tipo === "retirada" ? "retirada" : "entrega";
   const nome = texto(b.nome, 80, true, "nome");
   const fone = texto(b.telefone, 30, true, "WhatsApp");
@@ -501,6 +509,32 @@ rota("PUT", "/api/admin/entrega/config", async (req, res) => {
     if (e.status) throw new ErroHttp(e.status, e.message);
     throw e;
   }
+});
+
+// ------------------------------------------------------------------ horário
+const erroHorario = (e) => { if (e instanceof horario.ErroValidacao) throw new ErroHttp(400, e.message); throw e; };
+
+rota("GET", "/api/admin/horario", async (req, res) => {
+  await exigirUsuario(req);
+  const cfg = await horario.config();
+  responder(res, 200, { semana: cfg.semana, excecoes: cfg.excecoes, status: horario.calcular(cfg) });
+});
+
+// Semana e datas especiais: só administrador
+rota("PUT", "/api/admin/horario", async (req, res) => {
+  await exigirUsuario(req, "admin");
+  await horario.salvar(await lerJson(req)).catch(erroHorario);
+  const st = await horario.status();
+  transmitir("loja", st);
+  responder(res, 200, st);
+});
+
+// Pausar pedidos / abrir agora: qualquer usuário da loja
+rota("POST", "/api/admin/horario/ajuste", async (req, res) => {
+  const u = await exigirUsuario(req);
+  const st = await horario.ajustar(await lerJson(req), u.nome).catch(erroHorario);
+  transmitir("loja", st);
+  responder(res, 200, st);
 });
 
 // ------------------------------------------------------------------ servidor

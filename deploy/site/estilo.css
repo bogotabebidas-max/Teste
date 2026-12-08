@@ -258,3 +258,9 @@ button:disabled { opacity: .6; cursor: wait; }
 
 .nota-entrega { margin: -2px 0 0; font-size: 13px; color: var(--suave); }
 .nota-entrega.alerta-minimo { color: #8a5a00; background: #fff3dc; border-radius: 8px; padding: 8px 10px; }
+
+/* Loja fechada */
+.aviso-fechado { background: var(--vermelho); color: #fff; text-align: center; padding: 10px 14px; font-size: 14px; line-height: 1.4; }
+.aviso-fechado strong { display: block; font-size: 15px; }
+.aviso-fechado-checkout { margin: 0; background: #fbeceb; color: var(--erro); border-radius: 10px; padding: 10px 12px; font-size: 14px; }
+.checkout .btn-principal:disabled { background: #b9b5ae; cursor: not-allowed; }

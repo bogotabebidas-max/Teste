@@ -184,6 +184,46 @@
   .ent-tabela td input[data-campo=nome] { min-width: 220px; }
   .ent-tabela td.num input { width: 80px; }
   .ent-excluir { background: none; border: 0; color: var(--erro); font-size: 13px; }
+  .loja-status { font-size: 13px; font-weight: 600; border-radius: 999px; padding: 3px 10px; align-self: flex-start; }
+  .loja-status.on { background: rgba(60,207,122,.18); color: #9ff0c2; }
+  .loja-status.off { background: rgba(224,90,74,.22); color: #ffc4bc; }
+  .hor-card { background: #fff; border: 1px solid var(--borda); border-radius: var(--raio); padding: 16px 18px; margin-bottom: 14px; }
+  .hor-card h3 { margin: 0 0 6px; font-size: 16px; }
+  .hor-estado { display: flex; align-items: center; gap: 14px; }
+  .hor-estado strong { display: block; font-size: 22px; }
+  .hor-estado span { color: var(--suave); }
+  .hor-luz { width: 16px; height: 16px; border-radius: 50%; flex: none; }
+  .hor-estado.on .hor-luz { background: var(--ok); box-shadow: 0 0 0 5px #e6f5ec; }
+  .hor-estado.off .hor-luz { background: var(--vermelho); box-shadow: 0 0 0 5px #fbeceb; }
+  .hor-manual { background: #fff3dc; color: #8a5a00; border-radius: 10px; padding: 8px 12px; margin: 12px 0 0; font-size: 14px; }
+  .hor-botoes { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-top: 14px; }
+  .hor-botoes button { border: 1px solid var(--borda); background: #fff; border-radius: 10px; padding: 8px 14px; font-weight: 600; color: var(--marca); }
+  .hor-botoes button:hover { border-color: var(--marca); }
+  .hor-botoes .hor-btn-principal { background: var(--marca); color: #fff; border-color: var(--marca); }
+  .hor-dia { display: grid; grid-template-columns: 130px 1fr auto; gap: 10px; align-items: center; padding: 10px 0; border-top: 1px solid var(--borda); }
+  .hor-dia:first-child { border-top: 0; }
+  .hor-dia.fechado .hor-nome { color: var(--suave); }
+  .hor-nome { display: flex; gap: 8px; align-items: center; font-weight: 600; }
+  .hor-faixas { display: flex; flex-wrap: wrap; gap: 8px 14px; align-items: center; }
+  .hor-faixa { display: inline-flex; gap: 6px; align-items: center; background: #faf9f7; border: 1px solid var(--borda); border-radius: 10px; padding: 4px 6px 4px 10px; font-size: 14px; }
+  .hor-faixa input, .hor-nova-data input, .hor-nova-data select { border: 1px solid var(--borda); border-radius: 8px; padding: 6px 8px; background: #fff; }
+  .hor-x { background: none; border: 0; color: var(--erro); font-size: 18px; line-height: 1; padding: 0 4px; }
+  .hor-mais, .hor-copiar { background: none; border: 0; color: var(--marca); font-size: 13px; font-weight: 600; padding: 4px; }
+  .hor-copiar { color: var(--suave); font-weight: 400; }
+  .hor-excecoes { list-style: none; padding: 0; margin: 10px 0; display: flex; flex-direction: column; gap: 6px; }
+  .hor-excecoes li { display: flex; gap: 12px; align-items: center; justify-content: space-between; background: #faf9f7; border-radius: 10px; padding: 8px 12px; font-size: 14px; }
+  .hor-excecoes li div { flex: 1; }
+  .hor-nova-data { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+  .hor-nova-data input[name=motivo] { flex: 1; min-width: 160px; }
+  .hor-nova-data button { border: 0; border-radius: 10px; padding: 8px 14px; background: var(--marca); color: #fff; font-weight: 600; }
+  .hor-nova-data .erro { flex-basis: 100%; }
+  .hor-salvar-barra { position: sticky; bottom: 12px; display: flex; flex-wrap: wrap; gap: 10px; align-items: center; background: var(--preto); color: #fff; border-radius: 14px; padding: 12px 16px; box-shadow: 0 8px 24px rgba(0,0,0,.25); }
+  .hor-salvar-barra span { flex: 1; font-size: 14px; }
+  .hor-salvar-barra .erro { flex-basis: 100%; order: 3; }
+  .hor-salvar-barra button { border: 0; border-radius: 10px; padding: 9px 16px; font-weight: 700; background: var(--amarelo); color: var(--marca); }
+  .hor-salvar-barra .hor-descartar { background: none; color: #ccc; font-weight: 400; }
+  .hor-salvo { color: var(--ok); font-weight: 600; }
+  @media (max-width: 700px) { .hor-dia { grid-template-columns: 1fr; } }
   @media (max-width: 900px) { .colunas { grid-template-columns: repeat(4, 260px); } }
 </style>
 </head>
@@ -210,12 +250,14 @@
       <button type="button" class="ativa" data-aba="pedidos"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h12l1 4H5z"/><path d="M5 7v13h14V7"/><path d="M9 11a3 3 0 0 0 6 0"/></svg>Pedidos</button>
       <button type="button" data-aba="dashboard" id="aba-btn-dashboard" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20V10"/><path d="M10 20V4"/><path d="M16 20v-7"/><path d="M22 20H2"/></svg>Dashboard</button>
       <button type="button" data-aba="relatorios" id="aba-btn-relatorios" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 3H6v18h12V7z"/><path d="M14 3v4h4"/><path d="M9 12h6M9 16h6"/></svg>Relatórios</button>
+      <button type="button" data-aba="horario"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>Horário</button>
       <button type="button" data-aba="eventos"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>Eventos <span id="eventos-novos" class="contador" hidden></span></button>
       <button type="button" data-aba="entrega" id="aba-btn-entrega" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="6" cy="17" r="2.5"/><circle cx="18" cy="17" r="2.5"/><path d="M8.5 17h7M3.5 17V9h9v8M12.5 11h4l3 3v3"/></svg>Entrega</button>
       <button type="button" data-aba="produtos"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 3h6v4l2 3v11H7V10l2-3z"/><path d="M7 14h10"/></svg>Produtos</button>
       <button type="button" data-aba="egestor"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12a8 8 0 0 1 14-5.3L20 9"/><path d="M20 4v5h-5"/><path d="M20 12a8 8 0 0 1-14 5.3L4 15"/><path d="M4 20v-5h5"/></svg>eGestor</button>
     </nav>
     <div class="usuario">
+      <span class="loja-status" id="loja-status" hidden></span>
       <strong id="usuario-nome"></strong>
       <span class="conexao" id="conexao" title="Conexão em tempo real">ao vivo</span>
       <a href="/" target="_blank">Abrir loja ↗</a>
@@ -341,6 +383,41 @@
       <p class="nota">As alterações valem na hora para a loja. A taxa do pedido é sempre calculada pelo sistema a partir desta tabela.</p>
     </section>
 
+    <section id="aba-horario" hidden>
+      <div class="hor-card" id="hor-status"></div>
+
+      <div class="hor-card">
+        <h3>Horário da semana</h3>
+        <p class="nota">Fora destes horários a loja online aparece fechada e não aceita pedidos (o cliente ainda pode ver o cardápio). Para fechar depois da meia-noite, use por exemplo 18:00 às 02:00.</p>
+        <div id="hor-semana"></div>
+      </div>
+
+      <div class="hor-card">
+        <h3>Datas especiais e feriados</h3>
+        <p class="nota">Para dias com horário diferente do normal: Natal, Ano Novo, feriados, eventos.</p>
+        <ul class="hor-excecoes" id="hor-excecoes"></ul>
+        <form class="hor-nova-data" id="hor-nova-data" hidden>
+          <input type="date" name="data" required aria-label="Data">
+          <input name="motivo" maxlength="60" placeholder="Motivo (ex.: Natal)">
+          <select name="tipo" aria-label="Como fica a loja">
+            <option value="fechado">Fechado o dia todo</option>
+            <option value="horario">Horário diferente</option>
+          </select>
+          <span id="hor-nova-horas"><input type="time" name="abre" value="10:00" aria-label="Abre"> às <input type="time" name="fecha" value="18:00" aria-label="Fecha"></span>
+          <button type="submit">Adicionar data</button>
+          <p class="erro" id="hor-data-erro" role="alert" hidden></p>
+        </form>
+      </div>
+
+      <div class="hor-salvar-barra" id="hor-salvar-barra" hidden>
+        <span>Você tem alterações no horário que ainda não foram salvas.</span>
+        <p class="erro" id="hor-salvar-erro" role="alert" hidden></p>
+        <button type="button" id="hor-descartar" class="hor-descartar">Descartar</button>
+        <button type="button" id="hor-salvar">Salvar horário</button>
+      </div>
+      <p class="hor-salvo" id="hor-salvo" hidden>Horário salvo ✓</p>
+    </section>
+
     <section id="aba-eventos" hidden>
       <div class="indicadores" id="orc-resumo"></div>
       <div class="ferramentas">
@@ -410,6 +487,7 @@
 <script src="/painel/dashboard.js"></script>
 <script src="/painel/relatorios.js"></script>
 <script src="/painel/entrega.js"></script>
+<script src="/painel/horario.js"></script>
 <script src="/painel/painel.js"></script>
 </body>
 </html>

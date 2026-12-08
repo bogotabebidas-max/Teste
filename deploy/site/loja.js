@@ -21,24 +21,36 @@
   function salvar(chave, valor) { localStorage.setItem(chave, JSON.stringify(valor)); }
 
   // ---------- Horário de funcionamento (America/Sao_Paulo) ----------
-  function statusLoja() {
-    const agora = new Date(new Date().toLocaleString("en-US", { timeZone: "America/Sao_Paulo" }));
-    const dia = agora.getDay(); // 0 = domingo
-    const min = agora.getHours() * 60 + agora.getMinutes();
-    const fimDeSemana = dia === 0 || dia === 6;
-    const abre = fimDeSemana ? 10 * 60 + 30 : 17 * 60;
-    const fecha = 23 * 60 + 59;
-    const aberto = min >= abre && min <= fecha;
-    const txtAbre = fimDeSemana ? "10:30" : "17:00";
-    return aberto
-      ? { aberto, texto: "Aberto agora · até 23:59" }
-      : { aberto, texto: min < abre ? `Fechado · abre às ${txtAbre}` : "Fechado · abre amanhã" };
+  // ---------- Aberto / fechado (vem do servidor) ----------
+  let loja = null;
+  const dataCurta = (iso) => iso.split("-").reverse().slice(0, 2).join("/");
+  async function carregarLoja() {
+    try {
+      const r = await fetch("/api/loja");
+      if (!r.ok) throw new Error();
+      loja = await r.json();
+    } catch {
+      return; // mantém o último estado conhecido
+    }
+    mostrarStatus();
   }
   function mostrarStatus() {
-    const s = statusLoja();
+    if (!loja) return;
     const el = $("#status");
-    el.textContent = s.texto;
-    el.className = "status " + (s.aberto ? "aberto" : "fechado");
+    el.textContent = loja.texto;
+    el.className = "status " + (loja.aberto ? "aberto" : "fechado");
+    const quando = loja.texto.replace(/^Fechado( no momento)?( · )?/, "");
+    $("#aviso-fechado").hidden = loja.aberto;
+    $("#aviso-fechado-texto").textContent = (quando ? quando.charAt(0).toUpperCase() + quando.slice(1) + ". " : "")
+      + "Você pode montar a sacola, mas o pedido só pode ser enviado com a loja aberta.";
+    $("#checkout-fechado").hidden = loja.aberto;
+    $("#checkout-fechado").textContent = "A loja está fechada agora" + (quando ? ` (${quando})` : "") + ".";
+    const botao = $("#checkout [type=submit]");
+    if (botao.textContent !== "Enviando...") botao.disabled = !loja.aberto;
+    $("#horarios").innerHTML = loja.semana.map((g) => `<li><span>${esc(g.dias)}</span><span>${esc(g.horario)}</span></li>`).join("");
+    $("#horarios-especiais").hidden = !loja.especiais.length;
+    $("#horarios-especiais-lista").innerHTML = loja.especiais.map((e) =>
+      `<li><span>${dataCurta(e.data)}${e.motivo ? " · " + esc(e.motivo) : ""}</span><span>${esc(e.horario)}</span></li>`).join("");
   }
 
   // ---------- Catálogo ----------
@@ -186,6 +198,7 @@
         body: JSON.stringify({ ...dados, itens: itens.map(({ produto: p, qtd: q }) => ({ id: p.id, qtd: q })) }),
       });
       const corpo = await r.json().catch(() => ({}));
+      if (r.status === 409 && /fechada/.test(corpo.erro || "")) carregarLoja();
       if (!r.ok) throw new Error(corpo.erro || "Não foi possível enviar o pedido.");
       numero = corpo.numero;
       const meus = carregar("bogota_meus_pedidos", []);
@@ -196,8 +209,8 @@
       erro.hidden = false;
       return;
     } finally {
-      botao.disabled = false;
       botao.textContent = "Enviar pedido";
+      botao.disabled = Boolean(loja && !loja.aberto);
     }
     sacola = {};
     salvar(CHAVE_SACOLA, sacola);
@@ -310,8 +323,9 @@
   }
 
   // ---------- Início ----------
-  mostrarStatus();
-  setInterval(mostrarStatus, 60000);
+  carregarLoja();
+  setInterval(carregarLoja, 60000);
+  document.addEventListener("visibilitychange", () => { if (!document.hidden) carregarLoja(); });
   carregarEntrega();
   fetch("/api/catalogo")
     .then((r) => r.json())

@@ -13,6 +13,11 @@
 
 <div class="prototipo">Versão de teste do novo sistema. Os pedidos feitos aqui não são entregues.</div>
 
+<div class="aviso-fechado" id="aviso-fechado" hidden>
+  <strong>🔒 Estamos fechados agora</strong>
+  <span id="aviso-fechado-texto"></span>
+</div>
+
 <header class="topo">
   <div class="topo-linha">
     <div class="marca">
@@ -200,6 +205,7 @@
         <div class="total"><dt>Total</dt><dd id="t-total">R$ 0,00</dd></div>
       </dl>
       <p class="erro" id="checkout-erro" role="alert" hidden></p>
+      <p class="aviso-fechado-checkout" id="checkout-fechado" hidden></p>
       <button class="btn-principal" type="submit">Enviar pedido</button>
     </form>
   </section>
@@ -228,10 +234,14 @@
     <h3>Endereço</h3>
     <p>Rua Conde de Porto Alegre, 277, Sala 02<br>Nossa Senhora de Fátima, Santa Maria/RS</p>
     <h3>Horário</h3>
-    <ul class="horarios">
+    <ul class="horarios" id="horarios">
       <li><span>Segunda a sexta</span><span>17:00 às 23:59</span></li>
       <li><span>Sábado e domingo</span><span>10:30 às 23:59</span></li>
     </ul>
+    <div id="horarios-especiais" hidden>
+      <h3>Datas especiais</h3>
+      <ul class="horarios" id="horarios-especiais-lista"></ul>
+    </div>
     <h3>Pagamento na entrega</h3>
     <p>Pix, dinheiro, crédito e débito (Visa, Mastercard, Elo, Amex, Hipercard, Hiper, Diners, Cabal, Banricompras).</p>
   </section>
