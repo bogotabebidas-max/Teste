@@ -221,9 +221,9 @@
     const aba = ev.target.closest("[data-aba]");
     if (aba) {
       // As telas de configuração ficam dentro de "Configurações" no menu
-      const grupo = ABAS_CONFIG.includes(aba.dataset.aba) ? "configuracoes" : aba.dataset.aba === "sphera" ? "produtos" : aba.dataset.aba;
+      const grupo = ABAS_CONFIG.includes(aba.dataset.aba) ? "configuracoes" : ["sphera", "fiscal"].includes(aba.dataset.aba) ? "produtos" : aba.dataset.aba;
       document.querySelectorAll(".abas [data-aba]").forEach((x) => x.classList.toggle("ativa", x.dataset.aba === grupo));
-      for (const nome of ["pedidos", "dashboard", "relatorios", "configuracoes", ...ABAS_CONFIG, "eventos", "produtos", "sphera"]) $("#aba-" + nome).hidden = aba.dataset.aba !== nome;
+      for (const nome of ["pedidos", "dashboard", "relatorios", "configuracoes", ...ABAS_CONFIG, "eventos", "produtos", "sphera", "fiscal"]) $("#aba-" + nome).hidden = aba.dataset.aba !== nome;
       window.scrollTo(0, 0);
       if (aba.dataset.aba === "egestor") carregarEgestor();
       if (aba.dataset.aba === "dashboard") window.Dashboard.carregar();
@@ -233,6 +233,7 @@
       if (aba.dataset.aba === "pagamentos") window.Pagamentos.carregar();
       if (aba.dataset.aba === "produtos") window.Produtos.carregar(usuario);
       if (aba.dataset.aba === "sphera") window.Sphera.carregar();
+      if (aba.dataset.aba === "fiscal") window.Fiscal.carregar(usuario);
       window.scrollTo(0, 0);
     }
   });

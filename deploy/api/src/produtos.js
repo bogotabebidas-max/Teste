@@ -11,6 +11,7 @@ const path = require("path");
 const crypto = require("crypto");
 const { pool } = require("./db");
 const { gtinValido } = require("./auditoria");
+const fiscal = require("./fiscal");
 
 const PASTA_IMAGENS = process.env.PASTA_IMAGENS || path.join(__dirname, "..", "imagens");
 
@@ -40,10 +41,16 @@ const COLUNAS = `p.id, p.codigo_origem, p.nome, p.descricao, p.categoria_id, c.n
   p.codigo_proprio, p.ean, p.ncm, p.cest, p.origem, p.unidade, p.excecao_ipi, p.beneficio_fiscal,
   p.grupo_tributos, g.descricao AS grupo_descricao, p.peso_bruto, p.peso_liquido, p.anotacoes_nfe,
   p.anotacoes_internas, p.controlar_estoque, p.estoque, p.estoque_minimo, p.egestor_codigo,
-  e.dados->>'descricao' AS egestor_descricao, p.atualizado_em, ${SQL_ESGOTADO} AS esgotado_agora`;
+  e.dados->>'descricao' AS egestor_descricao, p.atualizado_em,
+  p.perfil_id, p.perfil_manual, p.perfil_motivo, t.codigo AS perfil_codigo, t.nome AS perfil_nome, t.cfop AS perfil_cfop,
+  t.csosn AS perfil_csosn, t.cst_pis AS perfil_cst_pis, t.cst_cofins AS perfil_cst_cofins, t.tem_st AS perfil_tem_st,
+  t.exige_cest AS perfil_exige_cest, t.mercadoria AS perfil_mercadoria, t.egestor_grupo AS perfil_egestor_grupo,
+  s.grupo AS sphera_grupo, ${SQL_ESGOTADO} AS esgotado_agora`;
 const FROM = `FROM produtos p LEFT JOIN categorias c ON c.id = p.categoria_id
   LEFT JOIN egestor_grupos_trib g ON g.codigo = p.grupo_tributos
-  LEFT JOIN egestor_produtos e ON e.codigo = p.egestor_codigo`;
+  LEFT JOIN egestor_produtos e ON e.codigo = p.egestor_codigo
+  LEFT JOIN perfis_tributarios t ON t.id = p.perfil_id
+  LEFT JOIN sphera_produtos s ON s.codigo = p.sphera_codigo`;
 
 const num = (v) => (v === null || v === undefined ? null : Number(v));
 function formatar(r, eansRepetidos, temGrupos) {
@@ -60,14 +67,13 @@ function formatar(r, eansRepetidos, temGrupos) {
 // O que falta para a nota fiscal sair certa (mesmas regras da auditoria do eGestor)
 function alertas(p, eansRepetidos = new Set(), temGrupos = false) {
   const a = [];
-  if (!p.ncm) a.push({ nivel: "erro", campo: "ncm", texto: "Sem NCM" });
-  if (p.ncm && /^220[1-8]/.test(p.ncm) && !p.cest) a.push({ nivel: "atencao", campo: "cest", texto: "Bebida sem CEST: verificar se tem ICMS-ST" });
+  // NCM, CEST e perfil tributário: regras do módulo fiscal
+  a.push(...fiscal.alertasFiscais(p));
   if (!p.ean) a.push({ nivel: "atencao", campo: "ean", texto: "Sem código de barras (EAN)" });
   else if (eansRepetidos.has(p.ean)) a.push({ nivel: "erro", campo: "ean", texto: "Código de barras repetido em outro produto" });
-  if (p.grupo_tributos == null) a.push({ nivel: "erro", campo: "grupo_tributos", texto: "Sem grupo tributário (CFOP/CSOSN)" });
-  else if (temGrupos && !p.grupo_descricao) a.push({ nivel: "atencao", campo: "grupo_tributos", texto: "Grupo tributário não existe no eGestor" });
+  // Sem grupo do eGestor: o aviso fica no perfil (o grupo vem dele)
+  if (p.grupo_tributos != null && temGrupos && !p.grupo_descricao) a.push({ nivel: "atencao", campo: "grupo_tributos", texto: "Grupo tributário não existe no eGestor" });
   if (p.origem === null || p.origem === "") a.push({ nivel: "atencao", campo: "origem", texto: "Sem origem da mercadoria" });
-  if (p.ncm && /^(2201|2202|2203|21069010)/.test(p.ncm)) a.push({ nivel: "info", campo: "ncm", texto: "Possível PIS/COFINS monofásico: conferir com o contador" });
   return a;
 }
 
@@ -98,9 +104,11 @@ async function opcoes() {
     pool.query("SELECT codigo, descricao FROM egestor_grupos_trib ORDER BY codigo"),
     pool.query("SELECT DISTINCT unidade FROM produtos WHERE unidade <> '' ORDER BY 1"),
   ]);
+  const { rows: perfis } = await pool.query(
+    "SELECT id, codigo, nome, cfop, csosn, cst_pis, cst_cofins, tem_st, exige_cest, mercadoria, egestor_grupo FROM perfis_tributarios ORDER BY ordem, codigo");
   const padrao = ["UN", "CX", "FD", "PCT", "GF", "LT", "KG", "L"];
   return {
-    categorias, grupos, origens: Object.entries(ORIGENS).map(([valor, texto]) => ({ valor, texto })),
+    categorias, grupos, perfis, origens: Object.entries(ORIGENS).map(([valor, texto]) => ({ valor, texto })),
     unidades: [...new Set([...padrao, ...unidades.map((u) => u.unidade)])],
   };
 }
@@ -239,6 +247,7 @@ async function salvar(id, b) {
         chaves.map((k) => c[k]));
       novoId = rows[0].id;
     }
+    await fiscal.classificarProduto(novoId, cliente);
     await cliente.query("COMMIT");
     return obter(novoId);
   } catch (e) {

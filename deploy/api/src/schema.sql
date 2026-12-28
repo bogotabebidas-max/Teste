@@ -207,3 +207,26 @@ ALTER TABLE produtos ADD COLUMN IF NOT EXISTS sphera_codigo INT;
 CREATE UNIQUE INDEX IF NOT EXISTS produtos_sphera_codigo ON produtos (sphera_codigo);
 -- O que "Aplicar" gravou em cada produto (para desfazer certinho)
 ALTER TABLE sphera_vinculos ADD COLUMN IF NOT EXISTS aplicado JSONB;
+
+-- Perfis tributários: cada um vira um grupo de tributação no eGestor
+CREATE TABLE IF NOT EXISTS perfis_tributarios (
+  id SERIAL PRIMARY KEY,
+  codigo TEXT NOT NULL UNIQUE,
+  nome TEXT NOT NULL,
+  cfop TEXT NOT NULL DEFAULT '',
+  csosn TEXT NOT NULL DEFAULT '',
+  cst_pis TEXT NOT NULL DEFAULT '',
+  cst_cofins TEXT NOT NULL DEFAULT '',
+  tem_st BOOLEAN NOT NULL DEFAULT FALSE,
+  exige_cest BOOLEAN NOT NULL DEFAULT FALSE,
+  mercadoria BOOLEAN NOT NULL DEFAULT TRUE,
+  observacao TEXT NOT NULL DEFAULT '',
+  fonte TEXT NOT NULL DEFAULT '',
+  a_confirmar TEXT NOT NULL DEFAULT '',
+  egestor_grupo INT,
+  ordem INT NOT NULL DEFAULT 0,
+  atualizado_em TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+ALTER TABLE produtos ADD COLUMN IF NOT EXISTS perfil_id INT REFERENCES perfis_tributarios(id) ON DELETE SET NULL;
+ALTER TABLE produtos ADD COLUMN IF NOT EXISTS perfil_manual BOOLEAN NOT NULL DEFAULT FALSE;
+ALTER TABLE produtos ADD COLUMN IF NOT EXISTS perfil_motivo TEXT NOT NULL DEFAULT '';

@@ -223,6 +223,27 @@ window.Produtos = (function () {
     form.grupo_tributos.value = valor == null ? "" : String(valor);
   }
 
+  // Perfil tributário: automático (pela regra de NCM e nome) ou escolhido à mão
+  function opcoesPerfil(d) {
+    const perfis = opcoes.perfis || [];
+    const auto = perfis.find((t) => t.id === d.perfil_id && !d.perfil_manual);
+    form.perfil_id.innerHTML = `<option value="">Automático${auto ? `: ${esc(auto.codigo)} – ${esc(auto.nome)}` : " (pela regra de NCM e nome)"}</option>`
+      + perfis.map((t) => `<option value="${t.id}">${esc(t.codigo)} – ${esc(t.nome)}</option>`).join("");
+    form.perfil_id.value = d.perfil_manual && d.perfil_id ? String(d.perfil_id) : "";
+    mostrarPerfil(d);
+  }
+  function mostrarPerfil(d) {
+    const perfis = opcoes.perfis || [];
+    const id = form.perfil_id.value ? Number(form.perfil_id.value) : d && d.perfil_id;
+    const t = perfis.find((x) => x.id === id);
+    const motivo = !form.perfil_id.value && d && d.perfil_motivo ? `Regra: ${esc(d.perfil_motivo)}. ` : "";
+    $("#pg-perfil").innerHTML = !t ? "Salve o produto para o sistema escolher o perfil."
+      : !t.mercadoria ? `${motivo}Não é mercadoria: não entra na NFC-e.`
+      : `${motivo}CFOP <strong>${esc(t.cfop)}</strong> · CSOSN <strong>${esc(t.csosn)}</strong> · PIS/COFINS <strong>${esc(t.cst_pis)}</strong>${t.cst_cofins !== t.cst_pis ? "/" + esc(t.cst_cofins) : ""} · ${t.tem_st ? "<strong>com ICMS-ST</strong>" : "sem ST"}${t.exige_cest ? " · CEST obrigatório" : ""}`
+        + (t.egestor_grupo != null ? ` · grupo eGestor ${t.egestor_grupo}` : " · <em>perfil ainda sem grupo no eGestor</em>");
+  }
+  form.addEventListener("change", (ev) => { if (ev.target.name === "perfil_id") mostrarPerfil(atual); });
+
   const CAMPOS_TEXTO = ["nome", "descricao", "codigo_proprio", "ean", "ncm", "cest", "unidade", "excecao_ipi", "beneficio_fiscal", "anotacoes_nfe", "anotacoes_internas"];
   const CAMPOS_NUM = { preco: 2, preco_promocional: 2, preco_custo: 2, estoque: 3, estoque_minimo: 3, peso_bruto: 3, peso_liquido: 3, qtd_maxima: 0 };
   const CAMPOS_BOOL = ["ativo", "esgotado", "gelada", "controlar_estoque"];
@@ -240,6 +261,7 @@ window.Produtos = (function () {
     form.origem.value = d.origem ?? "";
     form.tags.value = (d.tags || []).join(", ");
     opcoesGrupo(d.grupo_tributos);
+    opcoesPerfil(d);
     $("#pg-nova-cat").hidden = true;
     $("#pg-titulo").textContent = atual ? "Editando produto" : "Novo produto";
     $("#pg-erro").hidden = true;
@@ -260,6 +282,7 @@ window.Produtos = (function () {
 
   function fechar(forcar) {
     if (!forcar && sujo && !confirm("Fechar sem salvar as alterações?")) return;
+    aoSalvar = null;
     $("#pg").hidden = true;
     $("#pg-fundo").hidden = true;
     document.body.style.overflow = "";
@@ -513,11 +536,18 @@ window.Produtos = (function () {
         : await api("/admin/produtos", { method: "POST", body: JSON.stringify(b) });
       const eraNovo = !atual;
       if (b.nova_categoria) opcoes = await api("/admin/produtos/opcoes");
-      trocar(p);
+      let salvo = p;
+      const perfil = form.perfil_id.value;
+      const perfilAntes = atual && atual.perfil_manual ? String(atual.perfil_id) : "";
+      if (perfil !== perfilAntes || (!atual && perfil)) {
+        salvo = await api(`/admin/produtos/${p.id}/perfil`, { method: "PUT", body: JSON.stringify({ perfil_id: perfil || null }) });
+      }
+      trocar(salvo);
+      if (aoSalvar) aoSalvar(salvo);
       sujo = false;
       if (fecharDepois) { fechar(true); return; }
       const aba = (document.querySelector("[data-pg-aba].ativa") || {}).dataset?.pgAba || "loja";
-      await abrir(p, aba);
+      await abrir(salvo, aba);
       if (eraNovo) $("#pg-foto-nota").textContent = "Produto criado. Agora você já pode colocar a foto.";
       $("#pg-salvar").textContent = "Salvo ✓";
       setTimeout(() => { $("#pg-salvar").textContent = "Salvar"; }, 1800);
@@ -531,5 +561,14 @@ window.Produtos = (function () {
   $("#pg-salvar-fechar").addEventListener("click", () => salvar(true));
   form.addEventListener("submit", (ev) => { ev.preventDefault(); salvar(false); });
 
-  return { carregar };
+  // Aberta por outra tela (ex.: perfis tributários): avisa quem abriu ao salvar
+  let aoSalvar = null;
+  async function abrirFicha(p, aba, depois, ehAdmin) {
+    if (ehAdmin !== undefined) admin = ehAdmin;
+    aoSalvar = depois || null;
+    opcoes = null; // perfis podem ter mudado na outra tela
+    await abrir(p, aba);
+  }
+
+  return { carregar, abrirFicha };
 })();

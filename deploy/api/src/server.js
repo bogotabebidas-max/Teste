@@ -12,6 +12,7 @@ const pix = require("./pix");
 const geo = require("./geo");
 const produtos = require("./produtos");
 const sphera = require("./sphera");
+const fiscal = require("./fiscal");
 
 const PORTA = Number(process.env.PORT || 3000);
 const STATUS = ["novo", "preparo", "saiu", "entregue", "cancelado"];
@@ -416,6 +417,30 @@ rota("DELETE", "/api/admin/produtos/:id/imagem", async (req, res, p) => {
 });
 
 // Central: revisão Sphera × site
+async function comFiscal(fn) {
+  try { return await fn(); } catch (e) { throw e instanceof fiscal.ErroFiscal ? new ErroHttp(e.status, e.message) : e; }
+}
+rota("GET", "/api/admin/fiscal/perfis", async (req, res) => {
+  await exigirUsuario(req);
+  responder(res, 200, await fiscal.listarPerfis());
+});
+rota("PATCH", "/api/admin/fiscal/perfis/:id", async (req, res, p) => {
+  await exigirUsuario(req, "admin");
+  const b = await lerJson(req);
+  responder(res, 200, await comFiscal(() => fiscal.salvarPerfil(Number(p.id) || 0, b || {})));
+});
+rota("POST", "/api/admin/fiscal/reclassificar", async (req, res) => {
+  await exigirUsuario(req, "admin");
+  responder(res, 200, await fiscal.reclassificar());
+});
+rota("PUT", "/api/admin/produtos/:id/perfil", async (req, res, p) => {
+  await exigirUsuario(req, "admin");
+  const b = (await lerJson(req)) || {};
+  const perfil = b.perfil_id === null || b.perfil_id === "" || b.perfil_id === undefined ? null : Number(b.perfil_id);
+  await comFiscal(() => fiscal.definirPerfil(Number(p.id) || 0, perfil));
+  responder(res, 200, await comProduto(() => produtos.obter(Number(p.id))));
+});
+
 async function comSphera(fn) {
   try { return await fn(); } catch (e) { throw e instanceof sphera.ErroSphera ? new ErroHttp(e.status, e.message) : e; }
 }
@@ -443,7 +468,9 @@ rota("POST", "/api/admin/sphera/confirmar-altas", async (req, res) => {
 });
 rota("POST", "/api/admin/sphera/aplicar", async (req, res) => {
   await exigirUsuario(req, "admin");
-  responder(res, 200, await sphera.aplicar());
+  const r = await sphera.aplicar();
+  await fiscal.reclassificar(false);
+  responder(res, 200, r);
 });
 
 // ------------------------------------------------------- orçamentos de eventos
@@ -710,6 +737,7 @@ const servidor = http.createServer(async (req, res) => {
 });
 
 iniciar()
+  .then(() => fiscal.semear())
   .then(() => servidor.listen(PORTA, () => { console.log(`API ouvindo na porta ${PORTA}`); egestor.agendar(); }))
   .catch((e) => { console.error("Falha ao iniciar:", e); process.exit(1); });
 

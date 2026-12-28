@@ -35,6 +35,59 @@
   .botao-eg:focus-visible { outline: 3px solid var(--amarelo); outline-offset: 2px; }
   .botao-eg:disabled { opacity: .6; cursor: default; }
   .botao-eg[aria-busy="true"] { opacity: 1; background: #f5f8fd; }
+  /* Perfis tributários */
+  .fi-intro { max-width: 820px; margin: 0 0 12px; }
+  .fi-resumo { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; margin-bottom: 8px; }
+  .fi-num { background: #fff; border: 1px solid var(--borda); border-radius: var(--raio); padding: 10px 14px; }
+  .fi-num strong { display: block; font-size: 24px; font-variant-numeric: tabular-nums; }
+  .fi-num span { color: var(--suave); font-size: 13px; }
+  .fi-num.fi-ruim strong { color: #b3261e; }
+  .fi-num.fi-alerta strong { color: #8a5a00; }
+  .fi-lista { display: flex; flex-direction: column; gap: 12px; }
+  .fi-perfil { background: #fff; border: 1px solid var(--borda); border-left: 4px solid #9db3d9; border-radius: var(--raio); padding: 14px 16px; }
+  .fi-perfil.fi-st { border-left-color: #d98a1a; }
+  .fi-perfil.fi-fora { border-left-color: #cfd3dc; }
+  .fi-perfil header { display: grid; grid-template-columns: 40px minmax(0, 1fr) auto; gap: 12px; align-items: center; }
+  .fi-letra { width: 40px; height: 40px; border-radius: 10px; background: var(--marca); color: #fff; display: grid; place-items: center; font-weight: 800; font-size: 18px; }
+  .fi-titulo h3 { margin: 0 0 4px; font-size: 16px; }
+  .fi-contagem { text-align: right; font-size: 13px; color: var(--suave); }
+  .fi-contagem strong { font-size: 20px; color: var(--texto, #1d2433); }
+  .fi-pend { color: #b3261e; font-weight: 600; }
+  .fi-obs { margin: 10px 0 0; font-size: 14px; }
+  .fi-obs small { display: block; color: var(--suave); margin-top: 2px; }
+  .fi-confirmar { margin: 8px 0 0; font-size: 13.5px; background: #fffaf0; border: 1px solid #f0d9a8; border-radius: 10px; padding: 6px 10px; }
+  .fi-botoes { display: flex; gap: 8px; margin-top: 10px; flex-wrap: wrap; }
+  .fi-botoes .botao-sphera, .fi-form-botoes .botao-sphera, .fi-prod-acoes .botao-sphera { margin-left: 0; }
+  .fi-form { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px 12px; margin-top: 12px; }
+  .fi-form label { display: flex; flex-direction: column; gap: 4px; font-size: 13px; font-weight: 600; color: #4a5063; }
+  .fi-form input:not([type=checkbox]), .fi-form select, .fi-form textarea { border: 1px solid var(--borda); border-radius: 9px; padding: 8px 10px; font: inherit; font-weight: 400; background: #fff; }
+  .fi-form small { font-weight: 400; color: var(--suave); }
+  .fi-form .fi-larga, .fi-form .fi-erro, .fi-form-botoes { grid-column: 1 / -1; }
+  .fi-form .fi-check { flex-direction: row; align-items: center; gap: 6px; }
+  .fi-form-botoes { display: flex; gap: 8px; }
+  .fi-prods { margin-top: 12px; border-top: 1px solid var(--borda); }
+  .fi-prod { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 12px; align-items: center; padding: 10px 0; border-bottom: 1px solid var(--borda); }
+  .fi-prod[aria-busy="true"] { opacity: .5; pointer-events: none; }
+  .fi-prod-nome { font-weight: 600; }
+  .fi-prod-meta { color: var(--suave); font-size: 12.5px; }
+  .fi-avisos { list-style: none; margin: 4px 0 0; padding: 0; font-size: 12.5px; }
+  .fi-avisos .al-erro { color: #b3261e; }
+  .fi-avisos .al-atencao { color: #8a5a00; }
+  .fi-prod-acoes { display: flex; gap: 8px; align-items: end; }
+  .fi-troca { display: flex; flex-direction: column; font-size: 12px; color: var(--suave); gap: 2px; }
+  .fi-troca select { border: 1px solid var(--borda); border-radius: 9px; padding: 7px 8px; font: inherit; font-size: 13.5px; max-width: 240px; background: #fff; }
+  .pg-perfil { color: #4a5063; }
+  @media (max-width: 720px) {
+    .fi-form { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .fi-perfil header { grid-template-columns: 40px minmax(0, 1fr); }
+    .fi-contagem { grid-column: 1 / -1; text-align: left; }
+    .fi-contagem br { display: none; }
+    .fi-contagem > * + * { margin-left: 8px; }
+    .fi-prod { grid-template-columns: 1fr; }
+    .fi-prod-acoes { flex-wrap: wrap; }
+    .fi-troca { flex: 1 1 100%; min-width: 0; }
+    .fi-troca select { max-width: none; width: 100%; }
+  }
   /* Revisão Sphera × site */
   .botao-sphera { display: inline-flex; align-items: center; gap: 6px; margin-left: 8px; border: 1px solid #c9d3e6; border-radius: 10px; padding: 8px 14px; background: #fff; color: var(--marca); font: inherit; font-weight: 600; font-size: 14px; cursor: pointer; }
   .botao-sphera:hover { border-color: var(--marca); background: #f5f8fd; }
@@ -694,6 +747,7 @@
       <div class="cfg-cabeca"><h2>Produtos</h2><span class="nota" id="p-contagem"></span>
         <button type="button" class="botao-eg secundario" id="p-sincronizar" data-ico-egestor hidden>Sincronizar com o eGestor</button>
         <button type="button" class="botao-sphera" id="p-sphera" data-aba="sphera" hidden>Revisar com o Sphera</button>
+        <button type="button" class="botao-sphera" id="p-fiscal" data-aba="fiscal">Perfis tributários</button>
         <button type="button" class="prod-novo" id="p-novo" hidden>+ Novo produto</button></div>
       <div class="aviso" id="p-fotos" hidden></div>
       <div class="ferramentas">
@@ -712,6 +766,25 @@
       </div>
       <div class="prod-lista" id="p-lista"></div>
     </section>
+    <section id="aba-fiscal" hidden>
+      <div class="cfg-cabeca"><button type="button" class="cfg-voltar" data-aba="produtos">← Produtos</button><h2>Perfis tributários</h2>
+        <button type="button" class="botao-sphera sp-enviar" id="fi-reaplicar" hidden>Reaplicar regras</button></div>
+      <p class="nota fi-intro">Cada perfil reúne CFOP, CSOSN, PIS/COFINS e ICMS-ST e vira um grupo de tributação no eGestor.
+        Os produtos entram no perfil pela regra de NCM e nome; você pode escolher outro em cada produto.
+        Proposta baseada na FAQ de Bebidas da Receita Estadual do RS (07/2026): a palavra final é do contador.</p>
+      <div class="fi-resumo" id="fi-resumo"></div>
+      <p class="nota" id="fi-info" role="status"></p>
+      <div class="ferramentas sp-ferramentas">
+        <input id="fi-busca" type="search" placeholder="Buscar produto por nome, NCM ou código de barras">
+        <div class="sp-filtros" id="fi-filtros">
+          <button type="button" data-filtro="todos" class="ativo">Todos</button>
+          <button type="button" data-filtro="pendentes">Com erro</button>
+          <button type="button" data-filtro="manuais">Escolhidos à mão</button>
+        </div>
+      </div>
+      <div class="fi-lista" id="fi-lista"></div>
+    </section>
+
     <section id="aba-sphera" hidden>
       <div class="cfg-cabeca"><button type="button" class="cfg-voltar" data-aba="produtos">← Produtos</button><h2>Revisão Sphera × site</h2>
         <label class="botao-sphera sp-enviar" id="sp-enviar">Enviar exportação do Sphera<input type="file" id="sp-arquivo" accept=".csv,text/csv,text/plain" hidden></label></div>
@@ -838,7 +911,8 @@
           <label>CEST<input name="cest" inputmode="numeric" maxlength="9" placeholder="7 dígitos"><small class="eg">codigoCEST</small></label>
           <label>Origem da mercadoria<select name="origem"></select><small class="eg">origemFiscal</small></label>
           <label>Unidade tributada<input name="unidade" list="pg-unidades" maxlength="6"><small class="eg">unidadeTributada</small></label>
-          <label class="pg-larga">Grupo tributário (CFOP / CSOSN)<select name="grupo_tributos"></select><small class="eg">codigoGrupoTributos · os grupos vêm do eGestor</small></label>
+          <label class="pg-larga">Perfil tributário<select name="perfil_id"></select><small class="pg-perfil" id="pg-perfil"></small></label>
+          <label class="pg-larga">Grupo tributário no eGestor<select name="grupo_tributos"></select><small class="eg">codigoGrupoTributos · preenchido pelo perfil quando ele estiver ligado a um grupo</small></label>
           <label>Exceção da TIPI (EX)<input name="excecao_ipi" inputmode="numeric" maxlength="3"><small class="eg">excecaoIPI</small></label>
           <label>Benefício fiscal (cBenef)<input name="beneficio_fiscal" maxlength="10"><small class="eg">codigoBeneficioFiscal</small></label>
           <label>Peso bruto (kg)<input name="peso_bruto" inputmode="decimal"><small class="eg">pesoBruto</small></label>
@@ -864,6 +938,7 @@
 <script src="/painel/pagamentos.js"></script>
 <script src="/painel/produtos.js"></script>
 <script src="/painel/sphera.js"></script>
+<script src="/painel/fiscal.js"></script>
 <script src="/painel/painel.js"></script>
 </body>
 </html>
