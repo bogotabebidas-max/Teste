@@ -261,4 +261,137 @@ function alertasFiscais(p) {
   return a;
 }
 
-module.exports = { ErroFiscal, PERFIS_PADRAO, classificar, semear, listarPerfis, salvarPerfil, reclassificar, classificarProduto, definirPerfil, sincronizarGrupos, alertasFiscais };
+// ------------------------------------------------------- correção de NCM
+// NCM esperado por tipo de produto (TIPI). "aceitos": começos de NCM que já
+// estão certos para o tipo. A ordem importa: o primeiro tipo que casa vale.
+const TIPOS_NCM = [
+  { tipo: "Cigarro", re: /CIGARRO|MARLBORO|DUNHILL|LUCKY STRIKE|CARLTON|\bKENT\b|GUDANG|DJARUM|AMERICAN SPIRIT|ROTHMANS|\bCAMEL\b|WINSTON|\bHILLS\b|L&M|PALL MALL|CHESTERFIELD|SAMPOERNA/, ncm: "24022000", aceitos: ["240220"], exceto: /SEDA|BEM BOLADO|PITEIRA|PAPEL|ISQUEIRO|FILTRO|TABACO|FUMO/ },
+  { tipo: "Cerveja sem álcool", re: /(CERVEJ|CORONA|HEINEKEN|STELLA|BUDWEISER|\bSOL\b|AMSTEL|BRAHMA|SKOL|ITAIPAVA|POLAR|ANTARCTICA (PILSEN|SUBZERO|ORIGINAL)).*(ZERO|SEM ALCOOL|0[,.]0)/, ncm: "22029100", aceitos: ["220291"], exceto: /GUARAN|TONICA|SODA/ },
+  { tipo: "Bebida mista (cooler/ice)", re: /KEEP COOLER|SKOL BEATS|\bCOOLER\b/, ncm: "22060090", aceitos: ["2206"], semCerteza: true },
+  { tipo: "Vermute", re: /VERMUTE|MARTINI|CINZANO/, ncm: "22051000", aceitos: ["2205"] },
+  { tipo: "Whisky", re: /WHISK|JACK DANIEL|BUCHANAN|PASSPORT|BALLANTINE|BLACK LABEL|RED LABEL|CHIVAS|JOHNNIE|OLD PARR|WHITE HORSE|JAMESON|NATU NOBILIS|DRURY/, ncm: "22083020", aceitos: ["220830"] },
+  { tipo: "Vodca", re: /VODKA|VODCA|SMIRNOFF|\bABSOLUT\b|ORLOFF|ASKOV|BELVEDERE|CIROC|KETEL/, ncm: "22086000", aceitos: ["220860"] },
+  { tipo: "Gin", re: /\bGIN\b|\bGIM\b|TANQUERAY|BEEFEATER|BOMBAY|GORDON'?S/, ncm: "22085000", aceitos: ["220850"] },
+  { tipo: "Rum e cachaça", re: /\bRUM\b|BACARDI|MONTILLA|CACHAC|PITU|YPIOCA|VELHO BARREIRO|SAGATIBA/, ncm: "22084000", aceitos: ["220840"] },
+  { tipo: "Licor", re: /LICOR|AMARULA|BAILEYS|SHERIDAN|FIREBALL|JAGERMEISTER|JAGER/, ncm: "22087000", aceitos: ["220870", "220890"] },
+  { tipo: "Outros destilados", re: /TEQUILA|FERNET|CAMPARI|APEROL|ABSINT|STEINHAEGER|CONHAQUE/, ncm: "22089000", aceitos: ["2208"], semCerteza: true },
+  { tipo: "Espumante", re: /ESPUMANTE|PROSECCO|CHAMPAGNE|\bBRUT\b/, ncm: "22041090", aceitos: ["220410"] },
+  { tipo: "Vinho", re: /VINHO|CABERNET|MERLOT|MALBEC|CARMEN[EÈ]RE|CHARDONNAY|SAUVIGNON|TANNAT|PINOT|RESERVADO|GATO NEGRO|CONCHA Y TORO|CATENA|LATITUD|JOTA ?PE|SANGUE DE BOI|CASA MOTTER|\bARBO\b|MONTE CARMO|CHALISE|CASILLERO|SANTA CAROLINA/, ncm: "22042100", aceitos: ["220421", "220422"], garrafao: true, exceto: /CHOPP|SPRITZER/ },
+  { tipo: "Energético e isotônico", re: /RED BULL|MONSTER|\bTNT\b|\bBALY\b|FUSION|ENERG|GATORADE|POWERADE|ISOTON/, ncm: "22029900", aceitos: ["220299"] },
+  { tipo: "Chá pronto", re: /\bCHA\b|ICE TEA|MATE LEAO|KOMBUCHA/, ncm: "22029900", aceitos: ["220299"] },
+  { tipo: "Suco", re: /\bSUCO\b|DEL ?VALL?E|NECTAR/, ncm: "20098990", aceitos: ["2009", "2202"], semCerteza: true, exceto: /TANG\b|\d+ ?G\b|EM PO/ },
+  { tipo: "Refrigerante", re: /REFRIGERANTE|\bH2OH?\b|\bCOCA\b|FANTA|SPRITE|GUARAN|PEPSI|SCHWEPPES|SUKITA|\bKUAT\b|TONICA|\bSODA\b|\bFRESC\b/, ncm: "22021000", aceitos: ["220210"] },
+  { tipo: "Água saborizada", re: /AGUA.*(SABORIZ|AROMATIZ)/, ncm: "22021000", aceitos: ["220210"] },
+  { tipo: "Água mineral", re: /\bAGUA\b/, ncm: "22011000", aceitos: ["220110"], exceto: /COCO|TONICA/ },
+  { tipo: "Gelo", re: /^GELO\b.*\d+ ?KG|^GELO \d|GELO EM CUBO|SACO DE GELO/, ncm: "22019000", aceitos: ["220190"] },
+  { tipo: "Cerveja e chope", re: /CERVEJ|CHOPP?\b|LONG NECK|HEINEKEN|BUDWEISER|STELLA|CORONA|AMSTEL|BRAHMA|\bSKOL\b|ANTARCTICA (PILSEN|SUBZERO|ORIGINAL)|ANTARCTIDA|SPATEN|ITAIPAVA|EISENBAHN|PATAGONIA|BADEN|BAVARIA|\bSOL\b|BUDWEISER|ORIGINAL 600|BOHEMIA|DEVASSA|IMPERIO|LOKAL|MICHELOB|HOEGAARDEN|LEFFE|GOOSE/, ncm: "22030000", aceitos: ["2203"] },
+];
+// Bebidas prontas misturadas, kits e acessórios: o NCM depende do produto, sem sugestão
+const SEM_SUGESTAO = /COROTE|\bKIT\b|\bCOMBO\b|\+|MAROMBA|\bMIXED\b|\bICE\b(?! TEA)|APPLE TONIC|\bCOLA\b.*(JACK|WHISK)|(JACK|WHISK).*\bCOLA\b|\bCASCO\b|\bCOPO\b|\bTACA\b|ABRIDOR|\bBALDE\b/;
+
+const formatarNcm = (d) => (d && d.length === 8 ? `${d.slice(0, 4)}.${d.slice(4, 6)}.${d.slice(6)}` : d || "—");
+
+// Sugere o NCM pelo tipo do produto. Devolve null quando o NCM atual já serve
+// ou quando não há como saber (kits, produtos sem tipo reconhecido).
+function sugerirNcm({ nome, descricao, ncm, categoria }) {
+  const n = sem(`${nome} ${descricao || ""}`);
+  const d = String(ncm || "").replace(/\D/g, "");
+  if (SEM_SUGESTAO.test(sem(nome))) return null;
+  let tipos = TIPOS_NCM.filter((t) => t.re.test(n) && !(t.exceto && t.exceto.test(n)));
+  if (!tipos.length && categoria) {
+    const c = sem(categoria);
+    tipos = TIPOS_NCM.filter((t) => t.re.test(c) && !(t.exceto && t.exceto.test(c)));
+  }
+  if (!tipos.length) return null;
+  const t = tipos[0];
+  if (d.length === 8 && t.aceitos.some((a) => d.startsWith(a))) {
+    return null;
+  }
+  // Vinho de 750 ml com 2204.29 (código antigo): sugere 2204.21, com menos certeza
+  // Vinho em garrafão (mais de 2 L) é 2204.22: o subitem fica para o contador
+  if (t.garrafao && /\b([3-9]|[1-9]\d) ?L\b|GARRAFAO|\b[3-5] ?LITROS/.test(n)) {
+    return { tipo: t.tipo, ncm: "", certeza: "media",
+      motivo: `${d.length === 8 ? formatarNcm(d) + ": " : d ? "NCM incompleto: " : "Sem NCM: "}vinho acima de 2 L é 2204.22 (subitem a confirmar com o contador)` };
+  }
+  const alvo = t.ncm;
+  const valido = d.length === 8;
+  const mesmaFamilia = valido && d.slice(0, 4) === alvo.slice(0, 4);
+  return {
+    tipo: t.tipo,
+    ncm: alvo,
+    certeza: t.semCerteza || mesmaFamilia ? "media" : "alta",
+    motivo: !valido
+      ? (d ? `NCM incompleto (${d}); ${t.tipo.toLowerCase()} é ${formatarNcm(alvo)}` : `Sem NCM; ${t.tipo.toLowerCase()} é ${formatarNcm(alvo)}`)
+      : mesmaFamilia
+        ? `${formatarNcm(d)} é de outra subdivisão; ${t.tipo.toLowerCase()} costuma ser ${formatarNcm(alvo)}`
+        : `${formatarNcm(d)} não é de ${t.tipo.toLowerCase()}; o correto é ${formatarNcm(alvo)}`,
+  };
+}
+
+async function listarNcm() {
+  const { rows } = await pool.query(
+    `SELECT p.id, p.nome, p.descricao, p.ncm, p.imagem, c.nome AS categoria, t.codigo AS perfil_codigo
+     FROM produtos p LEFT JOIN categorias c ON c.id = p.categoria_id LEFT JOIN perfis_tributarios t ON t.id = p.perfil_id
+     ORDER BY p.nome`);
+  const sugestoes = [];
+  const semSugestao = [];
+  for (const p of rows) {
+    const d = String(p.ncm || "");
+    const s = sugerirNcm(p);
+    if (s) sugestoes.push({ id: p.id, nome: p.nome, categoria: p.categoria, ncm: p.ncm, perfil: p.perfil_codigo, imagem: p.imagem, ...s, sugerido: s.ncm, ncm: p.ncm });
+    else {
+      const al = classificar({ nome: `${p.nome} ${p.descricao || ""}`, ncm: p.ncm, categoria: p.categoria }).alertas.filter((a) => a.campo === "ncm" && a.nivel === "erro");
+      if (d.length !== 8 || al.length) semSugestao.push({ id: p.id, nome: p.nome, categoria: p.categoria, ncm: p.ncm, perfil: p.perfil_codigo, imagem: p.imagem, motivo: al.map((a) => a.texto).join("; ") || "Sem NCM" });
+    }
+  }
+  const { rows: hist } = await pool.query(
+    `SELECT h.id, h.produto_id, p.nome, h.de, h.para, h.por, h.em, h.desfeito FROM ncm_correcoes h JOIN produtos p ON p.id = h.produto_id
+     ORDER BY h.em DESC, h.id DESC LIMIT 200`);
+  return { sugestoes, semSugestao, historico: hist };
+}
+
+// itens: [{ id, ncm }] — grava o NCM, guarda o histórico e reaplica o perfil
+async function corrigirNcm(itens, login) {
+  if (!Array.isArray(itens) || !itens.length) throw new ErroFiscal("Escolha ao menos um produto.");
+  if (itens.length > 2000) throw new ErroFiscal("Lista grande demais.");
+  const cliente = await pool.connect();
+  let alterados = 0;
+  try {
+    await cliente.query("BEGIN");
+    for (const it of itens) {
+      const id = Number(it && it.id);
+      const d = String((it && it.ncm) || "").replace(/\D/g, "");
+      if (d.length !== 8) throw new ErroFiscal(`NCM inválido (${(it && it.ncm) || "vazio"}): use 8 dígitos.`);
+      if (!/^(0[1-9]|[1-8]\d|9[0-7])/.test(d)) throw new ErroFiscal(`NCM ${formatarNcm(d)} não existe (capítulo ${d.slice(0, 2)}).`);
+      const { rows } = await cliente.query("SELECT ncm FROM produtos WHERE id = $1 FOR UPDATE", [id || 0]);
+      if (!rows[0]) throw new ErroFiscal("Produto não encontrado.", 404);
+      if (rows[0].ncm === d) continue;
+      await cliente.query("UPDATE produtos SET ncm = $2, atualizado_em = now() WHERE id = $1", [id, d]);
+      await cliente.query("INSERT INTO ncm_correcoes (produto_id, de, para, por) VALUES ($1, $2, $3, $4)", [id, rows[0].ncm, d, login || ""]);
+      await classificarProduto(id, cliente);
+      alterados++;
+    }
+    await cliente.query("COMMIT");
+  } catch (e) {
+    await cliente.query("ROLLBACK");
+    throw e;
+  } finally {
+    cliente.release();
+  }
+  return { alterados, ...(await listarNcm()) };
+}
+
+// Desfaz uma correção (só se o NCM ainda for o que foi gravado nela)
+async function desfazerNcm(id) {
+  const { rows } = await pool.query("SELECT * FROM ncm_correcoes WHERE id = $1", [id]);
+  const h = rows[0];
+  if (!h) throw new ErroFiscal("Correção não encontrada.", 404);
+  if (h.desfeito) throw new ErroFiscal("Essa correção já foi desfeita.");
+  const { rowCount } = await pool.query("UPDATE produtos SET ncm = $2, atualizado_em = now() WHERE id = $1 AND ncm = $3", [h.produto_id, h.de, h.para]);
+  if (!rowCount) throw new ErroFiscal("O NCM desse produto foi alterado depois; corrija pela ficha do produto.", 409);
+  await pool.query("UPDATE ncm_correcoes SET desfeito = TRUE WHERE id = $1", [id]);
+  await classificarProduto(h.produto_id);
+  return listarNcm();
+}
+
+module.exports = { ErroFiscal, PERFIS_PADRAO, classificar, semear, listarPerfis, salvarPerfil, reclassificar, classificarProduto, definirPerfil, sincronizarGrupos, alertasFiscais, sugerirNcm, listarNcm, corrigirNcm, desfazerNcm };

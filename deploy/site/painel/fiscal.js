@@ -25,12 +25,16 @@ window.Fiscal = (function () {
   let aberto = null;      // perfil com a lista de produtos aberta
   let editando = null;    // perfil em edição
   let filtro = "todos";
+  let ncm = null;          // sugestões de correção de NCM
+  let ncmAberto = false;
+  const ncmMarcado = new Map(); // id -> true/false (o que o usuário mudou)
+  const ncmValor = new Map();   // id -> NCM digitado
 
   async function carregar(usuario) {
     admin = usuario && usuario.papel === "admin";
     $("#fi-lista").innerHTML = `<p class="nota">Carregando…</p>`;
     try {
-      [dados, produtos] = await Promise.all([api("/admin/fiscal/perfis"), api("/admin/produtos")]);
+      [dados, produtos, ncm] = await Promise.all([api("/admin/fiscal/perfis"), api("/admin/produtos"), api("/admin/fiscal/ncm")]);
     } catch (e) {
       $("#fi-lista").innerHTML = `<p class="erro">${esc(e.message)}</p>`;
       return;
@@ -114,8 +118,42 @@ window.Fiscal = (function () {
       && (!q || normal(`${p.nome} ${p.ncm || ""} ${p.ean || ""}`).includes(q)));
   }
 
+  const fmtNcm = (d) => (d && /^\d{8}$/.test(d) ? `${d.slice(0, 4)}.${d.slice(4, 6)}.${d.slice(6)}` : d || "—");
+
+  function renderNcm() {
+    const caixa = $("#fi-ncm");
+    const total = ncm ? ncm.sugestoes.length + ncm.semSugestao.length : 0;
+    caixa.hidden = !ncm || (!total && !ncm.historico.length);
+    if (caixa.hidden) return;
+    const marcado = (i) => (ncmMarcado.has(i.id) ? ncmMarcado.get(i.id) : i.certeza === "alta");
+    const sel = ncm.sugestoes.filter(marcado).length + ncm.semSugestao.filter((i) => ncmMarcado.get(i.id)).length;
+    const cabeca = `<div class="fi-ncm-cabeca"><h3>Corrigir NCM</h3>
+      <p class="nota">${total ? `${ncm.sugestoes.length} produto${ncm.sugestoes.length === 1 ? "" : "s"} com sugestão e ${ncm.semSugestao.length} para preencher à mão.` : "Nenhum NCM pendente."} Ao corrigir, o perfil tributário é recalculado.</p>
+      <button type="button" class="botao-sphera" data-ncm-abrir>${ncmAberto ? "Esconder" : "Revisar e corrigir"}</button></div>`;
+    if (!ncmAberto) { caixa.innerHTML = cabeca; return; }
+    const item = (i, sugestao) => `<label class="fi-ncm-item" data-ncm="${i.id}">
+        <input type="checkbox" ${(sugestao ? marcado(i) : ncmMarcado.get(i.id)) ? "checked" : ""}${admin ? "" : " disabled"}>
+        <span><span class="fi-ncm-nome">${esc(i.nome)}</span>
+          <span class="fi-ncm-motivo"><span class="fi-ncm-de">${esc(fmtNcm(i.ncm))}</span>${esc(i.motivo)}${i.certeza === "media" ? ` · <span class="fi-ncm-media">confirmar</span>` : ""}</span></span>
+        <input type="text" inputmode="numeric" maxlength="10" placeholder="8 dígitos" value="${esc(ncmValor.get(i.id) ?? (sugestao && i.sugerido ? fmtNcm(i.sugerido) : ""))}"${admin ? "" : " disabled"} aria-label="NCM correto de ${esc(i.nome)}">
+      </label>`;
+    const altas = ncm.sugestoes.filter((i) => i.certeza === "alta");
+    const medias = ncm.sugestoes.filter((i) => i.certeza !== "alta");
+    caixa.innerHTML = cabeca + (admin && total ? `<div class="fi-ncm-acoes">
+        <button type="button" class="prod-novo" data-ncm-aplicar${sel ? "" : " disabled"}>Corrigir ${sel} NCM${sel === 1 ? "" : "s"}</button>
+        <button type="button" class="botao-sphera" data-ncm-todos>Marcar todos com sugestão</button>
+        <button type="button" class="botao-sphera" data-ncm-nenhum>Desmarcar todos</button></div>` : "")
+      + (altas.length ? `<h4>Erro claro (${altas.length}) – já marcados</h4><div class="fi-ncm-lista">${altas.map((i) => item(i, true)).join("")}</div>` : "")
+      + (medias.length ? `<h4>Provável, confirme antes (${medias.length})</h4><div class="fi-ncm-lista">${medias.map((i) => item(i, true)).join("")}</div>` : "")
+      + (ncm.semSugestao.length ? `<h4>Sem sugestão: digite o NCM (${ncm.semSugestao.length})</h4><div class="fi-ncm-lista">${ncm.semSugestao.map((i) => item(i, false)).join("")}</div>` : "")
+      + (ncm.historico.length ? `<h4>Últimas correções</h4><ul class="fi-ncm-hist">${ncm.historico.slice(0, 30).map((h) => `<li><span>${esc(h.nome)}: ${esc(fmtNcm(h.de))} → <strong>${esc(fmtNcm(h.para))}</strong></span>
+          <small class="nota">${new Date(h.em).toLocaleString("pt-BR", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" })}${h.por ? " · " + esc(h.por) : ""}</small>
+          ${h.desfeito ? `<small class="nota">(desfeita)</small>` : admin ? `<button type="button" data-ncm-desfazer="${h.id}">Desfazer</button>` : ""}</li>`).join("")}</ul>` : "");
+  }
+
   function render() {
     resumo();
+    renderNcm();
     const busca = normal($("#fi-busca").value).trim();
     $("#fi-lista").innerHTML = dados.perfis.map((t) => {
       const lista = filtrados(t);
@@ -142,6 +180,11 @@ window.Fiscal = (function () {
     document.querySelectorAll("#fi-filtros button").forEach((b) => b.classList.toggle("ativo", b.dataset.filtro === filtro));
   }
 
+  async function recarregarTudo() {
+    [dados, produtos] = await Promise.all([api("/admin/fiscal/perfis"), api("/admin/produtos")]);
+    render();
+  }
+
   async function recarregarProduto(id, novo) {
     const i = produtos.findIndex((p) => p.id === id);
     if (i >= 0) produtos[i] = novo;
@@ -152,6 +195,41 @@ window.Fiscal = (function () {
   document.addEventListener("click", async (ev) => {
     const raiz = ev.target.closest("#aba-fiscal");
     if (!raiz) return;
+    if (ev.target.closest("[data-ncm-abrir]")) { ncmAberto = !ncmAberto; renderNcm(); return; }
+    if (ev.target.closest("[data-ncm-todos]")) { ncm.sugestoes.forEach((i) => ncmMarcado.set(i.id, true)); renderNcm(); return; }
+    if (ev.target.closest("[data-ncm-nenhum]")) { [...ncm.sugestoes, ...ncm.semSugestao].forEach((i) => ncmMarcado.set(i.id, false)); renderNcm(); return; }
+    const desfazer = ev.target.closest("[data-ncm-desfazer]");
+    if (desfazer) {
+      desfazer.disabled = true;
+      try {
+        ncm = await api(`/admin/fiscal/ncm/${desfazer.dataset.ncmDesfazer}/desfazer`, { method: "POST" });
+        $("#fi-info").textContent = "Correção desfeita.";
+        await recarregarTudo();
+      } catch (e) { alert(e.message); desfazer.disabled = false; }
+      return;
+    }
+    const aplicar = ev.target.closest("[data-ncm-aplicar]");
+    if (aplicar) {
+      const itens = [];
+      const ruins = [];
+      raiz.querySelectorAll("[data-ncm]").forEach((l) => {
+        if (!l.querySelector("input[type=checkbox]").checked) return;
+        const d = l.querySelector("input[type=text]").value.replace(/\D/g, "");
+        if (d.length !== 8) ruins.push(l); else itens.push({ id: Number(l.dataset.ncm), ncm: d });
+      });
+      if (ruins.length) { alert(`Confira o NCM de ${ruins.length} produto(s) marcado(s): precisa ter 8 dígitos.`); ruins[0].querySelector("input[type=text]").focus(); return; }
+      if (!confirm(`Gravar o NCM corrigido em ${itens.length} produto(s)? Dá para desfazer cada um depois.`)) return;
+      aplicar.disabled = true;
+      try {
+        const r = await api("/admin/fiscal/ncm", { method: "POST", body: JSON.stringify({ itens }) });
+        ncm = r;
+        ncmMarcado.clear();
+        ncmValor.clear();
+        $("#fi-info").textContent = `${r.alterados} NCM${r.alterados === 1 ? "" : "s"} corrigido${r.alterados === 1 ? "" : "s"}. Os perfis tributários foram recalculados.`;
+        await recarregarTudo();
+      } catch (e) { alert(e.message); aplicar.disabled = false; }
+      return;
+    }
     const filtroBtn = ev.target.closest("#fi-filtros button");
     if (filtroBtn) { filtro = filtroBtn.dataset.filtro; aberto = null; render(); return; }
     if (ev.target.closest("#fi-reaplicar")) {
@@ -178,6 +256,17 @@ window.Fiscal = (function () {
     }
   });
 
+  document.addEventListener("change", (ev) => {
+    const l = ev.target.closest("#fi-ncm [data-ncm]");
+    if (!l) return;
+    const id = Number(l.dataset.ncm);
+    if (ev.target.type === "checkbox") ncmMarcado.set(id, ev.target.checked);
+    else { ncmValor.set(id, ev.target.value); ncmMarcado.set(id, true); l.querySelector("input[type=checkbox]").checked = true; }
+    // Atualiza só o contador do botão, sem redesenhar (mantém o foco no campo)
+    const n = document.querySelectorAll("#fi-ncm [data-ncm] input[type=checkbox]:checked").length;
+    const b = document.querySelector("[data-ncm-aplicar]");
+    if (b) { b.disabled = !n; b.textContent = `Corrigir ${n} NCM${n === 1 ? "" : "s"}`; }
+  });
   document.addEventListener("change", async (ev) => {
     const sel = ev.target.closest("#aba-fiscal [data-trocar]");
     if (!sel) return;

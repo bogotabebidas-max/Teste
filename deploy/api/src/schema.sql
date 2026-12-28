@@ -230,3 +230,14 @@ CREATE TABLE IF NOT EXISTS perfis_tributarios (
 ALTER TABLE produtos ADD COLUMN IF NOT EXISTS perfil_id INT REFERENCES perfis_tributarios(id) ON DELETE SET NULL;
 ALTER TABLE produtos ADD COLUMN IF NOT EXISTS perfil_manual BOOLEAN NOT NULL DEFAULT FALSE;
 ALTER TABLE produtos ADD COLUMN IF NOT EXISTS perfil_motivo TEXT NOT NULL DEFAULT '';
+
+-- Histórico das correções de NCM (para auditoria e para desfazer)
+CREATE TABLE IF NOT EXISTS ncm_correcoes (
+  id SERIAL PRIMARY KEY,
+  produto_id INT NOT NULL REFERENCES produtos(id) ON DELETE CASCADE,
+  de TEXT,
+  para TEXT NOT NULL,
+  por TEXT NOT NULL DEFAULT '',
+  em TIMESTAMPTZ NOT NULL DEFAULT now(),
+  desfeito BOOLEAN NOT NULL DEFAULT FALSE
+);

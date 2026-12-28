@@ -433,6 +433,19 @@ rota("POST", "/api/admin/fiscal/reclassificar", async (req, res) => {
   await exigirUsuario(req, "admin");
   responder(res, 200, await fiscal.reclassificar());
 });
+rota("GET", "/api/admin/fiscal/ncm", async (req, res) => {
+  await exigirUsuario(req);
+  responder(res, 200, await fiscal.listarNcm());
+});
+rota("POST", "/api/admin/fiscal/ncm", async (req, res) => {
+  const u = await exigirUsuario(req, "admin");
+  const b = (await lerJson(req, 512 * 1024)) || {};
+  responder(res, 200, await comFiscal(() => fiscal.corrigirNcm(b.itens, u.login)));
+});
+rota("POST", "/api/admin/fiscal/ncm/:id/desfazer", async (req, res, p) => {
+  await exigirUsuario(req, "admin");
+  responder(res, 200, await comFiscal(() => fiscal.desfazerNcm(Number(p.id) || 0)));
+});
 rota("PUT", "/api/admin/produtos/:id/perfil", async (req, res, p) => {
   await exigirUsuario(req, "admin");
   const b = (await lerJson(req)) || {};

@@ -88,6 +88,27 @@
     .fi-troca { flex: 1 1 100%; min-width: 0; }
     .fi-troca select { max-width: none; width: 100%; }
   }
+  .fi-ncm { background: #fff; border: 1px solid var(--borda); border-left: 4px solid #b3261e; border-radius: var(--raio); padding: 14px 16px; margin-bottom: 14px; }
+  .fi-ncm h3 { margin: 0; font-size: 16px; }
+  .fi-ncm-cabeca { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+  .fi-ncm-cabeca .nota { margin: 0; flex: 1 1 260px; }
+  .fi-ncm-cabeca .botao-sphera, .fi-ncm-acoes .botao-sphera { margin-left: 0; }
+  .fi-ncm-acoes { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin: 12px 0 6px; }
+  .fi-ncm-acoes .prod-novo:disabled { background: #eef0f4; color: var(--suave); cursor: default; }
+  .fi-ncm-lista { display: flex; flex-direction: column; }
+  .fi-ncm-item { display: grid; grid-template-columns: 24px minmax(0, 1fr) 150px; gap: 10px; align-items: center; padding: 9px 0; border-top: 1px solid var(--borda); }
+  .fi-ncm-item input[type=checkbox] { width: 18px; height: 18px; }
+  .fi-ncm-item input[type=text] { border: 1px solid var(--borda); border-radius: 9px; padding: 7px 9px; font: inherit; font-variant-numeric: tabular-nums; width: 100%; }
+  .fi-ncm-item[aria-busy="true"] { opacity: .5; }
+  .fi-ncm-nome { font-weight: 600; }
+  .fi-ncm-motivo { font-size: 12.5px; color: var(--suave); }
+  .fi-ncm-de { font-variant-numeric: tabular-nums; text-decoration: line-through; color: #b3261e; margin-right: 6px; }
+  .fi-ncm-media { color: #8a5a00; font-weight: 600; }
+  .fi-ncm h4 { margin: 16px 0 4px; font-size: 14px; }
+  .fi-ncm-hist { font-size: 13px; }
+  .fi-ncm-hist li { display: flex; gap: 8px; align-items: center; padding: 4px 0; flex-wrap: wrap; }
+  .fi-ncm-hist button { border: 0; background: none; color: var(--marca); font-weight: 600; cursor: pointer; padding: 0; font: inherit; text-decoration: underline; }
+  @media (max-width: 720px) { .fi-ncm-item { grid-template-columns: 24px minmax(0, 1fr); } .fi-ncm-item input[type=text] { grid-column: 2; } }
   /* Revisão Sphera × site */
   .botao-sphera { display: inline-flex; align-items: center; gap: 6px; margin-left: 8px; border: 1px solid #c9d3e6; border-radius: 10px; padding: 8px 14px; background: #fff; color: var(--marca); font: inherit; font-weight: 600; font-size: 14px; cursor: pointer; }
   .botao-sphera:hover { border-color: var(--marca); background: #f5f8fd; }
@@ -774,6 +795,7 @@
         Proposta baseada na FAQ de Bebidas da Receita Estadual do RS (07/2026): a palavra final é do contador.</p>
       <div class="fi-resumo" id="fi-resumo"></div>
       <p class="nota" id="fi-info" role="status"></p>
+      <div class="fi-ncm" id="fi-ncm" hidden></div>
       <div class="ferramentas sp-ferramentas">
         <input id="fi-busca" type="search" placeholder="Buscar produto por nome, NCM ou código de barras">
         <div class="sp-filtros" id="fi-filtros">
