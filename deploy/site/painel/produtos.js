@@ -39,6 +39,7 @@ window.Produtos = (function () {
   async function carregar(usuario) {
     admin = usuario && usuario.papel === "admin";
     $("#p-novo").hidden = !admin;
+    $("#p-sphera").hidden = !admin;
     if (admin) api("/admin/egestor/status").then((st) => { $("#p-sincronizar").hidden = !st.configurado; if (st.sincronizando) acompanharSync(); }).catch(() => {});
     try {
       [lista, opcoes] = await Promise.all([api("/admin/produtos"), opcoes ? Promise.resolve(opcoes) : api("/admin/produtos/opcoes")]);

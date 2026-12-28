@@ -178,3 +178,32 @@ ALTER TABLE produtos ADD COLUMN IF NOT EXISTS estoque_minimo NUMERIC(12,3);
 ALTER TABLE produtos ADD COLUMN IF NOT EXISTS esgotado BOOLEAN NOT NULL DEFAULT FALSE;
 ALTER TABLE produtos ADD COLUMN IF NOT EXISTS qtd_maxima INT;
 ALTER TABLE produtos ADD COLUMN IF NOT EXISTS tags TEXT[] NOT NULL DEFAULT '{}';
+
+-- Cadastro exportado do Sphera (base do balcão) e revisão das ligações com o site
+CREATE TABLE IF NOT EXISTS sphera_produtos (
+  codigo       INT PRIMARY KEY,
+  nome         TEXT NOT NULL,
+  cod_interno  TEXT NOT NULL DEFAULT '',
+  ean          TEXT NOT NULL DEFAULT '',
+  ncm          TEXT NOT NULL DEFAULT '',
+  grupo        TEXT NOT NULL DEFAULT '',
+  preco        NUMERIC(10,2),
+  estoque      NUMERIC(12,3),
+  ativo        BOOLEAN NOT NULL DEFAULT TRUE
+);
+CREATE TABLE IF NOT EXISTS sphera_vinculos (
+  produto_id    INT PRIMARY KEY REFERENCES produtos(id) ON DELETE CASCADE,
+  sugestao      INT,
+  nota          INT NOT NULL DEFAULT 0,
+  motivo        TEXT NOT NULL DEFAULT '',
+  situacao      TEXT NOT NULL DEFAULT 'pendente' CHECK (situacao IN ('pendente', 'confirmado', 'sem_vinculo')),
+  escolhido     INT,
+  preco_de      TEXT NOT NULL DEFAULT 'site' CHECK (preco_de IN ('site', 'sphera')),
+  revisado_por  TEXT NOT NULL DEFAULT '',
+  revisado_em   TIMESTAMPTZ
+);
+CREATE UNIQUE INDEX IF NOT EXISTS sphera_vinculos_escolhido ON sphera_vinculos (escolhido) WHERE situacao = 'confirmado';
+ALTER TABLE produtos ADD COLUMN IF NOT EXISTS sphera_codigo INT;
+CREATE UNIQUE INDEX IF NOT EXISTS produtos_sphera_codigo ON produtos (sphera_codigo);
+-- O que "Aplicar" gravou em cada produto (para desfazer certinho)
+ALTER TABLE sphera_vinculos ADD COLUMN IF NOT EXISTS aplicado JSONB;

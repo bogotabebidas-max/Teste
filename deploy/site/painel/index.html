@@ -35,6 +35,66 @@
   .botao-eg:focus-visible { outline: 3px solid var(--amarelo); outline-offset: 2px; }
   .botao-eg:disabled { opacity: .6; cursor: default; }
   .botao-eg[aria-busy="true"] { opacity: 1; background: #f5f8fd; }
+  /* Revisão Sphera × site */
+  .botao-sphera { display: inline-flex; align-items: center; gap: 6px; margin-left: 8px; border: 1px solid #c9d3e6; border-radius: 10px; padding: 8px 14px; background: #fff; color: var(--marca); font: inherit; font-weight: 600; font-size: 14px; cursor: pointer; }
+  .botao-sphera:hover { border-color: var(--marca); background: #f5f8fd; }
+  .botao-sphera[aria-busy="true"] { opacity: .6; pointer-events: none; }
+  .sp-enviar { margin-left: auto; }
+  .sp-painel { background: #fff; border: 1px solid var(--borda); border-radius: var(--raio); padding: 14px 16px; margin-bottom: 14px; display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px 16px; align-items: center; }
+  .sp-progresso { grid-column: 1 / -1; height: 8px; background: #eef0f4; border-radius: 999px; overflow: hidden; }
+  #sp-barra { height: 100%; width: 0; background: var(--ok); transition: width .3s; }
+  #sp-contagem { margin: 0; display: flex; flex-wrap: wrap; gap: 6px; align-items: center; font-size: 14px; }
+  .sp-acoes { display: flex; gap: 8px; flex-wrap: wrap; justify-content: flex-end; }
+  .sp-acoes .botao-sphera, .sp-acoes .prod-novo { margin-left: 0; }
+  .sp-acoes .prod-novo:disabled { background: #eef0f4; color: var(--suave); cursor: default; }
+  .sp-ferramentas { flex-wrap: wrap; }
+  .sp-filtros { display: flex; flex-wrap: wrap; gap: 6px; }
+  .sp-filtros button { border: 1px solid var(--borda); background: #fff; border-radius: 999px; padding: 5px 12px; font-size: 13px; font-weight: 600; color: #4a5063; cursor: pointer; }
+  .sp-filtros button span { color: var(--suave); font-weight: 400; margin-left: 2px; }
+  .sp-filtros button.ativo { background: var(--marca); border-color: var(--marca); color: #fff; }
+  .sp-filtros button.ativo span { color: #dbe4f5; }
+  .sp-lista { display: flex; flex-direction: column; gap: 10px; }
+  .sp-item { display: grid; grid-template-columns: minmax(0, 1fr) 24px minmax(0, 1.15fr) auto; gap: 12px; align-items: center; background: #fff; border: 1px solid var(--borda); border-left: 4px solid #f0d9a8; border-radius: var(--raio); padding: 12px 14px; }
+  .sp-item.sp-confirmado { border-left-color: var(--ok); }
+  .sp-item.sp-sem_vinculo { border-left-color: #cfd3dc; }
+  .sp-item[aria-busy="true"] { opacity: .5; pointer-events: none; }
+  .sp-site { display: grid; grid-template-columns: 56px minmax(0, 1fr); gap: 10px; align-items: center; }
+  .sp-site img, .sp-site .prod-sem-foto { width: 56px; height: 56px; border-radius: 10px; object-fit: contain; background: #f4f2ef; display: grid; place-items: center; font-size: 22px; }
+  .sp-nome { font-weight: 600; line-height: 1.3; }
+  .sp-nome small { font-weight: 400; color: var(--suave); }
+  .sp-cod { display: inline-block; min-width: 38px; margin-right: 6px; padding: 1px 6px; border-radius: 6px; background: #eef0f4; color: #4a5063; font-size: 12px; font-weight: 700; text-align: center; font-variant-numeric: tabular-nums; }
+  .sp-preco { display: inline-block; margin-top: 4px; font-weight: 700; }
+  .sp-seta { color: var(--suave); font-size: 20px; text-align: center; }
+  .sp-sphera.sp-sem p { margin: 0; font-weight: 600; color: #4a5063; }
+  .sp-sphera.sp-sem small, .sp-motivo { color: var(--suave); font-size: 12.5px; display: block; margin-top: 3px; }
+  .sp-disputa { color: #8a5a00; }
+  .sp-precos { border: 1px solid #f0d9a8; background: #fffaf0; border-radius: 10px; padding: 6px 10px; margin: 6px 0 0; display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: 13.5px; }
+  .sp-precos legend { padding: 0 4px; font-size: 12px; font-weight: 700; color: #8a5a00; }
+  .sp-precos label { display: inline-flex; align-items: center; gap: 5px; cursor: pointer; }
+  .sp-botoes { display: flex; flex-direction: column; gap: 6px; align-items: stretch; min-width: 128px; }
+  .sp-botoes button { border: 1px solid var(--borda); background: #fff; border-radius: 9px; padding: 7px 12px; font-weight: 600; font-size: 13.5px; color: var(--marca); cursor: pointer; }
+  .sp-botoes button:hover { border-color: var(--marca); }
+  .sp-botoes .sp-ok { background: var(--ok); border-color: var(--ok); color: #fff; }
+  .sp-estado { font-size: 13px; font-weight: 600; color: var(--suave); text-align: center; }
+  .sp-confirmado .sp-estado { color: var(--ok); }
+  .sp-troca { grid-column: 1 / -1; border-top: 1px dashed var(--borda); padding-top: 10px; }
+  .sp-troca input { width: 100%; border: 1px solid var(--borda); border-radius: 10px; padding: 9px 12px; font: inherit; background: #fff; }
+  .sp-resultados { display: flex; flex-direction: column; margin-top: 6px; max-height: 320px; overflow: auto; }
+  .sp-resultados button { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 8px; align-items: start; text-align: left; border: 0; border-bottom: 1px solid var(--borda); background: #fff; padding: 8px 6px; cursor: pointer; font: inherit; }
+  .sp-resultados button:hover:not(:disabled) { background: #f5f8fd; }
+  .sp-resultados button:disabled { opacity: .55; cursor: not-allowed; }
+  .sp-resultados .sp-cod { min-width: 46px; }
+  .sp-resultados small { display: block; color: var(--suave); font-size: 12.5px; }
+  .sp-nada { background: #fff; border: 1px solid var(--borda); border-radius: var(--raio); padding: 28px; text-align: center; color: var(--suave); margin: 0; }
+  @media (max-width: 820px) {
+    .sp-item { grid-template-columns: minmax(0, 1fr); }
+    .sp-seta { transform: rotate(90deg); justify-self: start; margin-left: 18px; }
+    .sp-botoes { flex-direction: row; flex-wrap: wrap; }
+    .sp-botoes button { flex: 1; }
+    .sp-painel { grid-template-columns: 1fr; }
+    .sp-acoes { flex-direction: column; }
+    .sp-enviar { margin-left: 0; }
+  }
   /* Produtos */
   #p-sincronizar { margin-left: auto; }
   .prod-novo { margin-left: 8px; border: 0; border-radius: 10px; padding: 9px 16px; background: var(--marca); color: #fff; font-weight: 700; }
@@ -633,6 +693,7 @@
     <section id="aba-produtos" hidden>
       <div class="cfg-cabeca"><h2>Produtos</h2><span class="nota" id="p-contagem"></span>
         <button type="button" class="botao-eg secundario" id="p-sincronizar" data-ico-egestor hidden>Sincronizar com o eGestor</button>
+        <button type="button" class="botao-sphera" id="p-sphera" data-aba="sphera" hidden>Revisar com o Sphera</button>
         <button type="button" class="prod-novo" id="p-novo" hidden>+ Novo produto</button></div>
       <div class="aviso" id="p-fotos" hidden></div>
       <div class="ferramentas">
@@ -650,6 +711,33 @@
         </select>
       </div>
       <div class="prod-lista" id="p-lista"></div>
+    </section>
+    <section id="aba-sphera" hidden>
+      <div class="cfg-cabeca"><button type="button" class="cfg-voltar" data-aba="produtos">← Produtos</button><h2>Revisão Sphera × site</h2>
+        <label class="botao-sphera sp-enviar" id="sp-enviar">Enviar exportação do Sphera<input type="file" id="sp-arquivo" accept=".csv,text/csv,text/plain" hidden></label></div>
+      <p class="nota" id="sp-info"></p>
+      <div class="aviso" id="sp-resultado" hidden></div>
+      <div class="aviso" id="sp-vazio" hidden>
+        <strong>Envie a lista de produtos do Sphera para começar.</strong>
+        No Sphera, exporte o cadastro de produtos em CSV (o arquivo <em>lista_produtos.csv</em>) e envie aqui pelo botão acima.
+        O sistema sugere qual produto do Sphera corresponde a cada produto do site; você confirma, troca ou marca "sem ligação".
+        Nada muda no cadastro até você clicar em "Aplicar".
+      </div>
+      <div id="sp-corpo" hidden>
+        <div class="sp-painel">
+          <div class="sp-progresso"><div id="sp-barra"></div></div>
+          <p id="sp-contagem"></p>
+          <div class="sp-acoes">
+            <button type="button" class="botao-sphera" id="sp-altas" hidden></button>
+            <button type="button" class="prod-novo" id="sp-aplicar" disabled>Aplicar ao cadastro</button>
+          </div>
+        </div>
+        <div class="ferramentas sp-ferramentas">
+          <input id="sp-busca" type="search" placeholder="Buscar produto do site ou do Sphera">
+          <div class="sp-filtros" id="sp-filtros"></div>
+        </div>
+        <div class="sp-lista" id="sp-lista"></div>
+      </div>
     </section>
     <section id="aba-egestor" hidden>
       <div class="cfg-cabeca"><button type="button" class="cfg-voltar" data-aba="configuracoes">← Configurações</button><h2>Integração eGestor</h2></div>
@@ -775,6 +863,7 @@
 <script src="/vendor/qrcode.js"></script>
 <script src="/painel/pagamentos.js"></script>
 <script src="/painel/produtos.js"></script>
+<script src="/painel/sphera.js"></script>
 <script src="/painel/painel.js"></script>
 </body>
 </html>

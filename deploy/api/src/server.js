@@ -11,6 +11,7 @@ const horario = require("./horario");
 const pix = require("./pix");
 const geo = require("./geo");
 const produtos = require("./produtos");
+const sphera = require("./sphera");
 
 const PORTA = Number(process.env.PORT || 3000);
 const STATUS = ["novo", "preparo", "saiu", "entregue", "cancelado"];
@@ -412,6 +413,37 @@ rota("DELETE", "/api/admin/produtos/:id/imagem", async (req, res, p) => {
   await exigirUsuario(req, "admin");
   await comProduto(() => produtos.removerImagem(Number(p.id) || 0));
   responder(res, 200, { ok: true });
+});
+
+// Central: revisão Sphera × site
+async function comSphera(fn) {
+  try { return await fn(); } catch (e) { throw e instanceof sphera.ErroSphera ? new ErroHttp(e.status, e.message) : e; }
+}
+rota("GET", "/api/admin/sphera/revisao", async (req, res) => {
+  await exigirUsuario(req, "admin");
+  responder(res, 200, await sphera.revisao());
+});
+rota("POST", "/api/admin/sphera/importar", async (req, res) => {
+  const u = await exigirUsuario(req, "admin");
+  const b = await lerJson(req, 4 * 1024 * 1024);
+  responder(res, 200, await comSphera(() => sphera.importar(b.csv, b.arquivo, u.login)));
+});
+rota("GET", "/api/admin/sphera/buscar", async (req, res, p, url) => {
+  await exigirUsuario(req, "admin");
+  responder(res, 200, await sphera.buscar(url.searchParams.get("q")));
+});
+rota("PUT", "/api/admin/sphera/vinculo/:id", async (req, res, p) => {
+  const u = await exigirUsuario(req, "admin");
+  const b = await lerJson(req);
+  responder(res, 200, await comSphera(() => sphera.decidir(Number(p.id) || 0, b, u.login)));
+});
+rota("POST", "/api/admin/sphera/confirmar-altas", async (req, res) => {
+  const u = await exigirUsuario(req, "admin");
+  responder(res, 200, await sphera.confirmarAltas(u.login));
+});
+rota("POST", "/api/admin/sphera/aplicar", async (req, res) => {
+  await exigirUsuario(req, "admin");
+  responder(res, 200, await sphera.aplicar());
 });
 
 // ------------------------------------------------------- orçamentos de eventos
